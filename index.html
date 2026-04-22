@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>매드구구</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none;}
+html,body{width:100%;height:100%;background:#111;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:'Courier New',monospace;color:#fff;}
+#wrap{position:relative;width:100vw;height:100vh;overflow:hidden;background:#0a1a0a;}
+canvas{display:block;position:absolute;top:0;left:0;}
+#title-screen{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8vh;background:#0a1a0a;}
+#title-canvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+#start-btn{position:relative;z-index:2;padding:3vw 10vw;background:transparent;border:2px solid #88cc44;color:#aaee66;font-family:'Courier New',monospace;font-size:4vw;cursor:pointer;border-radius:2vw;letter-spacing:0.5em;animation:blink 1.5s ease-in-out infinite;}
+#start-btn:hover,#start-btn:active{animation:none;background:#88cc4422;}
+.hint{position:relative;z-index:2;font-size:2.8vw;color:#2a4a1a;margin-top:3vw;text-align:center;line-height:2;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#ui-overlay{position:absolute;top:0;left:0;width:100%;pointer-events:none;padding:3vw 4vw 0;display:none;flex-direction:column;gap:1.5vw;z-index:5;}
+.bar-row{display:flex;align-items:center;gap:2vw;}
+.bar-label{font-size:2.8vw;color:#eee;width:6vw;text-shadow:1px 1px 2px #000;}
+.bar-bg{flex:1;height:2vw;background:rgba(0,0,0,0.5);border-radius:1vw;overflow:hidden;}
+.bar-fill{height:100%;border-radius:1vw;transition:width .1s;}
+#hp-fill{background:#e54b4b;}
+#xp-fill{background:#7f77dd;}
+#stats{position:absolute;top:3vw;right:14vw;text-align:right;font-size:2.8vw;color:#fff;line-height:2;display:none;z-index:5;text-shadow:1px 1px 3px #000;}
+#pause-btn{position:absolute;top:2.5vw;right:2.5vw;z-index:15;display:none;width:10vw;height:10vw;border-radius:2.5vw;background:rgba(0,0,0,0.55);border:1.5px solid rgba(255,255,255,0.3);cursor:pointer;align-items:center;justify-content:center;pointer-events:all;}
+#pause-btn:active{background:rgba(0,0,0,0.8);}
+#pause-btn svg{width:5vw;height:5vw;}
+#pause-screen{position:absolute;inset:0;background:rgba(0,0,0,0.82);display:none;align-items:center;justify-content:center;flex-direction:column;gap:6vw;pointer-events:all;z-index:25;}
+#pause-screen.show{display:flex;}
+#pause-screen h2{font-size:7vw;color:#c8c0ff;letter-spacing:0.3em;}
+#pause-screen p{font-size:3vw;color:#445;}
+.pause-btn-row{display:flex;flex-direction:column;gap:3vw;width:55vw;}
+.pmenu-btn{padding:3.5vw 0;background:transparent;border:1px solid #3a3a5a;color:#c8c0ff;font-family:'Courier New',monospace;font-size:3.5vw;cursor:pointer;border-radius:2vw;width:100%;}
+.pmenu-btn:active{background:#1a1a2e;border-color:#7f77dd;}
+#joystick-zone{position:absolute;bottom:0;left:0;width:100%;height:35vh;display:none;z-index:10;pointer-events:all;}
+#joystick-base{position:absolute;width:30vw;height:30vw;border-radius:50%;border:2px solid rgba(255,255,255,0.3);background:rgba(0,0,0,0.25);display:none;pointer-events:none;}
+#joystick-knob{width:13vw;height:13vw;border-radius:50%;background:rgba(255,255,255,0.4);border:2px solid rgba(255,255,255,0.7);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+#level-up-screen{position:absolute;inset:0;background:rgba(0,0,0,0.87);display:none;align-items:center;justify-content:center;flex-direction:column;gap:4vw;pointer-events:all;z-index:20;}
+#level-up-screen.show{display:flex;}
+#level-up-screen h2{font-size:5.5vw;color:#c8c0ff;letter-spacing:0.2em;}
+.upgrade-cards{display:flex;flex-direction:column;gap:3vw;width:85vw;}
+.upgrade-card{background:#12121e;border:1px solid #3a3a5a;border-radius:3vw;padding:3.5vw 4vw;cursor:pointer;display:flex;align-items:center;gap:4vw;}
+.upgrade-card:active{border-color:#7f77dd;background:#1a1a2e;}
+.upgrade-card .icon{font-size:7vw;flex-shrink:0;}
+.upgrade-card .name{font-size:3.5vw;color:#c8c0ff;font-weight:bold;margin-bottom:1vw;}
+.upgrade-card .desc{font-size:2.8vw;color:#555;line-height:1.5;}
+#game-over{position:absolute;inset:0;background:rgba(0,0,0,0.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:4vw;pointer-events:all;z-index:20;}
+#game-over.show{display:flex;}
+#game-over h2{font-size:10vw;color:#e54b4b;}
+#game-over p{font-size:3.5vw;color:#888;text-align:center;line-height:2;}
+#restart-btn{padding:4vw 12vw;background:transparent;border:1px solid #7f77dd;color:#c8c0ff;font-family:'Courier New',monospace;font-size:4vw;cursor:pointer;border-radius:2vw;}
+#restart-btn:active{background:#7f77dd22;}
+#bomb-notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10vw;font-weight:bold;pointer-events:none;z-index:15;opacity:0;text-shadow:0 0 6vw #ff9900;transition:opacity .15s;}
+#bomb-notice.show{opacity:1;}
+#boss-hud{position:absolute;bottom:32vh;left:50%;transform:translateX(-50%);width:70vw;display:none;z-index:12;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="title-screen">
+    <canvas id="title-canvas"></canvas>
+    <button id="start-btn" onclick="startGame()">▶ START</button>
+    <div class="hint">화면 아래 아무데나 눌러 조이스틱 이동<br>자동 공격 · 💣 폭탄으로 적 전멸</div>
+  </div>
+  <div id="ui-overlay">
+    <div class="bar-row"><span class="bar-label">HP</span><div class="bar-bg"><div class="bar-fill" id="hp-fill" style="width:100%"></div></div></div>
+    <div class="bar-row"><span class="bar-label">XP</span><div class="bar-bg"><div class="bar-fill" id="xp-fill" style="width:0%"></div></div></div>
+  </div>
+  <div id="boss-hud">
+    <div style="text-align:center;font-size:3vw;color:#ff4444;text-shadow:0 0 8px #ff0000;margin-bottom:1vw;letter-spacing:0.2em;">👑 BOSS — 좀비닭 군주</div>
+    <div style="height:3vw;background:rgba(0,0,0,0.6);border-radius:2vw;overflow:hidden;border:1px solid #ff4444;">
+      <div id="boss-hp-fill" style="height:100%;background:linear-gradient(90deg,#cc0000,#ff4444);border-radius:2vw;transition:width 0.2s;width:100%;"></div>
+    </div>
+  </div>
+  <div id="stats">
+    <div id="timer">0:00</div>
+    <div id="stat-kills">처치 0</div>
+    <div id="stat-level">Lv.1</div>
+    <div id="stat-gun">🔫</div>
+  </div>
+  <div id="pause-btn" onclick="togglePause()">
+    <svg id="pause-icon" viewBox="0 0 18 18" fill="white"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg>
+  </div>
+  <div id="joystick-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
+  <div id="pause-screen">
+    <h2>⏸ PAUSE</h2><p>잠시 휴식 중...</p>
+    <div class="pause-btn-row">
+      <button class="pmenu-btn" onclick="togglePause()">▶ 계속하기</button>
+      <button class="pmenu-btn" onclick="restartGame()">↺ 처음부터</button>
+    </div>
+  </div>
+  <div id="bomb-notice">💥 BOOM!</div>
+  <div id="level-up-screen"><h2>✦ LEVEL UP ✦</h2><div class="upgrade-cards" id="upgrade-cards"></div></div>
+  <div id="game-over"><h2>GAME OVER</h2><p id="go-stats"></p><button id="restart-btn" onclick="restartGame()">다시 시작</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
+<script>
+let VW=window.innerWidth,VH=window.innerHeight;
+let game,gameScene,rafId;
+let joyVx=0,joyVy=0,isPaused=false;
+
+// ── 타이틀 닭 애니 ──────────────────────────────────────────
+const tchickens=[{x:0.06,y:0.72,s:0.12,dir:1,t:0},{x:0.38,y:0.70,s:0.15,dir:-1,t:1.1},{x:0.68,y:0.73,s:0.11,dir:1,t:0.6},{x:0.20,y:0.76,s:0.09,dir:-1,t:1.8},{x:0.55,y:0.75,s:0.10,dir:1,t:2.3}];
+let titleT=0,tstate=[];
+
+function drawDotChicken(ctx,ox,oy,sc,flip,zombie){
+  ctx.save();
+  function d(x,y,w,h,col,a=1){ctx.globalAlpha=a;ctx.fillStyle=col;const rx=flip?(ox+(20-x-w)*sc):(ox+x*sc);ctx.fillRect(rx,oy+y*sc,w*sc,h*sc);}
+  ctx.globalAlpha=0.22;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(ox+10*sc,oy+24*sc,10*sc,4*sc,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  if(zombie){
+    d(3,22,2,2,'#558822');d(5,23,2,1,'#446611');d(2,23,2,1,'#446611');d(4,24,1,1,'#335511');d(1,23,1,1,'#bbaa00');d(6,24,1,1,'#bbaa00');
+    d(4,19,2,4,'#668833');d(4,20,1,3,'#557722');d(5,21,1,2,'#77aa44');d(13,19,2,4,'#668833');d(14,20,1,3,'#557722');d(13,21,1,2,'#77aa44');
+    d(0,14,3,4,'#2a5a12');d(1,13,2,3,'#3a6e1a');d(0,12,2,2,'#1a4a0a');d(0,15,1,3,'#1a3a0a');
+    d(17,14,3,4,'#2a5a12');d(17,13,2,3,'#3a6e1a');d(18,12,2,2,'#1a4a0a');d(19,15,1,3,'#1a3a0a');
+    d(1,10,4,7,'#2a5e12');d(2,11,3,5,'#3a7a1a');d(1,12,2,3,'#1a4a0a');d(2,9,3,3,'#4a8a22');d(1,8,2,3,'#3a7010');d(0,10,2,4,'#1a4a0a');
+    d(15,9,4,6,'#2a5e12');d(16,10,3,5,'#3a7a1a');d(17,8,3,4,'#4a8a22');d(18,7,2,3,'#5aaa2a');d(19,6,1,3,'#6abb3a');d(19,9,1,3,'#3a7a1a');
+    d(3,10,14,10,'#2d6215');d(4,11,12,8,'#3a7a1a');d(5,12,10,6,'#4a9020');d(6,13,8,4,'#55aa28');d(7,14,6,2,'#60bb30');
+    d(5,12,1,6,'#1a4a0a');d(8,12,1,6,'#1a4a0a');d(11,12,1,6,'#1a4a0a');d(14,12,1,5,'#1a4a0a');d(6,15,1,3,'#224a10');d(9,15,1,3,'#224a10');d(12,15,1,3,'#224a10');
+    d(7,13,6,5,'#5aaa28');
+    d(7,7,6,4,'#3a8018');d(8,8,4,3,'#4a9a20');d(8,7,4,1,'#5aaa28');
+    d(5,2,10,7,'#3a8018');d(6,3,8,5,'#4a9a20');d(7,3,6,4,'#5aaa28');d(8,4,4,2,'#6abb38');
+    d(6,0,2,3,'#cc1111');d(9,0,2,4,'#cc1111');d(12,0,2,3,'#aa1111');d(7,1,1,1,'#ff2222');d(10,1,1,1,'#ff2222');d(13,1,1,1,'#ee1111');d(6,2,3,1,'#991111');d(9,2,3,1,'#991111');d(12,2,2,1,'#881111');
+    d(7,4,3,3,'#220000');d(7,5,3,2,'#dd0000');d(8,4,2,2,'#ff2222');d(9,4,1,1,'#ff6666');d(7,6,1,1,'#880000');d(9,5,1,1,'#ffffff');
+    d(13,4,3,3,'#220000');d(13,5,3,2,'#dd0000');d(14,4,2,2,'#ff2222');d(15,4,1,1,'#ff6666');d(13,6,1,1,'#880000');d(15,5,1,1,'#ffffff');
+    d(15,6,5,2,'#aacc33');d(16,8,4,2,'#88aa22');d(15,6,2,1,'#ccee55');d(19,7,1,2,'#668811');
+    d(6,13,2,1,'#44ff44');d(6,14,1,2,'#33ee33');d(13,10,1,3,'#44ff44');d(14,11,2,1,'#55ff55');d(5,9,1,2,'#33ee33');d(4,8,2,1,'#44ff44');d(10,17,3,1,'#44ff44');d(11,18,1,2,'#33ee33');d(9,9,2,1,'#55ff55');d(15,14,1,2,'#44ff44');
+    d(7,12,1,4,'#0a2a00');d(12,9,1,5,'#0a2a00');d(5,11,1,1,'#0a2a00');
+    d(8,11,1,1,'#1a3a08');d(14,13,1,1,'#1a3a08');d(6,16,2,1,'#1a3a08');
+  } else {
+    d(3,22,2,2,'#ddaa00');d(5,23,2,1,'#cc9900');d(2,23,2,1,'#cc9900');d(4,24,1,1,'#bb8800');d(1,23,1,1,'#bbaa00');d(6,24,1,1,'#bbaa00');
+    d(4,19,2,4,'#ddaa22');d(4,20,1,3,'#ccaa00');d(5,21,1,2,'#eecc44');d(13,19,2,4,'#ddaa22');d(14,20,1,3,'#ccaa00');d(13,21,1,2,'#eecc44');
+    d(0,14,3,4,'#dddddd');d(1,13,2,3,'#eeeeee');d(0,12,2,2,'#cccccc');d(0,15,1,3,'#bbbbbb');
+    d(17,14,3,4,'#dddddd');d(17,13,2,3,'#eeeeee');d(18,12,2,2,'#cccccc');d(19,15,1,3,'#bbbbbb');
+    d(1,10,4,7,'#dddddd');d(2,11,3,5,'#eeeeee');d(1,12,2,3,'#cccccc');d(2,9,3,3,'#ffffff');d(1,8,2,3,'#eeeeee');d(0,10,2,4,'#cccccc');
+    d(15,9,4,6,'#dddddd');d(16,10,3,5,'#eeeeee');d(17,8,3,4,'#ffffff');d(18,7,2,3,'#ffffff');d(19,6,1,3,'#eeeeee');d(19,9,1,3,'#dddddd');
+    d(3,10,14,10,'#cccccc');d(4,11,12,8,'#dddddd');d(5,12,10,6,'#eeeeee');d(6,13,8,4,'#ffffff');d(7,14,6,2,'#ffffff');
+    d(5,12,1,6,'#bbbbbb');d(8,12,1,6,'#bbbbbb');d(11,12,1,6,'#bbbbbb');d(14,12,1,5,'#bbbbbb');d(6,15,1,3,'#cccccc');d(9,15,1,3,'#cccccc');d(12,15,1,3,'#cccccc');d(7,11,1,2,'#aaaaaa');d(13,11,1,2,'#aaaaaa');
+    d(7,13,6,5,'#ffffff');d(8,14,4,3,'#ffffff');
+    d(7,7,6,4,'#eeeeee');d(8,8,4,3,'#ffffff');d(8,7,4,1,'#ffffff');d(9,6,3,2,'#eeeeee');
+    d(5,2,10,7,'#eeeeee');d(6,3,8,5,'#ffffff');d(7,3,6,4,'#ffffff');d(8,4,4,2,'#ffffff');d(6,2,3,2,'#e8e8e8');d(13,2,3,2,'#e8e8e8');
+    d(6,0,2,3,'#aa1111');d(9,0,2,4,'#aa1111');d(12,0,2,3,'#991111');d(7,1,1,1,'#cc2222');d(10,1,1,1,'#cc2222');d(13,1,1,1,'#bb1111');d(6,2,3,1,'#881111');d(9,2,3,1,'#881111');d(12,2,2,1,'#771111');d(7,0,1,1,'#dd3333');d(10,0,1,1,'#dd3333');
+    d(7,4,3,3,'#220000');d(7,5,3,2,'#cc0000');d(8,4,2,2,'#ee2222');d(9,4,1,1,'#ff5555');d(7,6,1,1,'#770000');d(9,5,1,1,'#ffffff');
+    d(13,4,3,3,'#220000');d(13,5,3,2,'#cc0000');d(14,4,2,2,'#ee2222');d(15,4,1,1,'#ff5555');d(13,6,1,1,'#770000');d(15,5,1,1,'#ffffff');
+    d(7,4,3,1,'#553333');d(13,4,3,1,'#553333');
+    d(15,6,5,2,'#ddaa00');d(16,8,4,2,'#cc9900');d(15,6,2,1,'#eecc22');d(19,7,1,2,'#bb8800');d(15,7,1,1,'#eecc44');
+    d(6,13,2,1,'#55ff55');d(6,14,1,2,'#44ee44');d(7,15,2,1,'#33dd33');d(13,10,1,3,'#55ff55');d(14,11,2,1,'#66ff66');d(14,12,1,2,'#44ee44');d(5,9,1,2,'#44ee44');d(4,8,2,1,'#55ff55');d(3,9,1,1,'#33dd33');d(10,17,3,1,'#55ff55');d(11,18,1,2,'#44ee44');d(12,17,1,2,'#33dd33');
+    d(8,11,2,2,'#bbbbbb');d(14,13,2,1,'#aaaaaa');d(6,16,2,2,'#bbbbbb');d(12,9,2,1,'#aaaaaa');d(9,14,1,2,'#cccccc');
+  }
+  ctx.globalAlpha=1;ctx.restore();
+}
+
+function drawTitleBg(ctx){
+  ctx.fillStyle='#050e05';ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle='#e8e8aa';ctx.beginPath();ctx.arc(VW*0.82,VH*0.08,VW*0.09,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#050e05';ctx.beginPath();ctx.arc(VW*0.86,VH*0.065,VW*0.07,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#d8d888';ctx.globalAlpha=0.3;ctx.beginPath();ctx.arc(VW*0.80,VH*0.07,VW*0.015,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(VW*0.78,VH*0.085,VW*0.008,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  [[0.08,0.05],[0.22,0.03],[0.38,0.07],[0.55,0.04],[0.65,0.08],[0.15,0.12],[0.48,0.11],[0.72,0.10],[0.33,0.02],[0.90,0.06]].forEach(([fx,fy])=>{ctx.fillStyle='#fff';ctx.globalAlpha=0.8;ctx.fillRect(VW*fx,VH*fy,2,2);ctx.globalAlpha=0.3;ctx.fillRect(VW*fx-1,VH*fy,4,2);ctx.fillRect(VW*fx,VH*fy-1,2,4);});ctx.globalAlpha=1;
+  [[0.04,0.5,0.9],[0.9,0.48,1.0],[0.14,0.55,0.7],[0.82,0.56,0.8],[0.01,0.44,0.6],[0.95,0.52,0.65]].forEach(([fx,fy,ts])=>{const tx=VW*fx,ty=VH*fy,sz=VW*0.06*ts;ctx.fillStyle='#081408';ctx.beginPath();ctx.arc(tx+sz*0.6,ty,sz,Math.PI,0);ctx.fill();ctx.beginPath();ctx.arc(tx+sz*0.4,ty-sz*0.55,sz*0.75,Math.PI,0);ctx.fill();ctx.fillRect(tx+sz*0.4,ty,sz*0.35,sz*1.1);});
+  ctx.fillStyle='#142a14';ctx.fillRect(0,VH*0.72,VW,VH*0.28);
+  for(let gx=0;gx<VW;gx+=VW*0.016){ctx.fillStyle=Math.round(gx)%Math.round(VW*0.032)===0?'#1e3e1e':'#182e18';ctx.fillRect(gx,VH*0.72,VW*0.008,VH*0.016);ctx.fillRect(gx+VW*0.003,VH*0.715,VW*0.005,VH*0.011);}
+}
+function drawTitleText(ctx){
+  const fs=Math.round(VW*0.145);ctx.font=`bold ${fs}px "Courier New",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const tx=VW/2,ty=VH*0.32;
+  ctx.fillStyle='#0a2a0a';for(let ox=-3;ox<=3;ox++)for(let oy=-3;oy<=3;oy++)ctx.fillText('매드구구',tx+ox,ty+oy);
+  const grad=ctx.createLinearGradient(0,ty-fs*0.6,0,ty+fs*0.6);grad.addColorStop(0,'#ddff55');grad.addColorStop(0.45,'#99ee11');grad.addColorStop(1,'#55bb00');
+  ctx.fillStyle=grad;ctx.fillText('매드구구',tx,ty);
+  ctx.font=`bold ${Math.round(VW*0.042)}px "Courier New",monospace`;ctx.fillStyle='#4a8a22';ctx.fillText('MAD  GUGU',tx,ty+fs*0.65);
+  ctx.font=`${Math.round(VW*0.028)}px "Courier New",monospace`;ctx.fillStyle='#2a4a12';ctx.fillText('— ZOMBIE PIGEON APOCALYPSE —',tx,ty+fs*0.65+Math.round(VW*0.042)*1.6);
+}
+function initTC(){tstate=tchickens.map(c=>({...c,px:VW*c.x,py:VH*c.y}));}
+function animateTitle(){
+  const cv=document.getElementById('title-canvas');if(!cv)return;
+  const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;titleT+=0.035;
+  drawTitleBg(ctx);drawTitleText(ctx);
+  tstate.forEach(ch=>{ch.px+=ch.dir*VW*0.0024;if(ch.px>VW*1.15)ch.dir=-1;if(ch.px<-VW*0.2)ch.dir=1;const sc=VW*ch.s,bob=Math.sin(titleT*3+ch.t)*VH*0.006;drawDotChicken(ctx,ch.px,ch.py+bob,sc,ch.dir<0,true);});
+  rafId=requestAnimationFrame(animateTitle);
+}
+
+function togglePause(){
+  if(!gameScene||!gameScene.player||!gameScene.player.active)return;
+  isPaused=!isPaused;gameScene.paused=isPaused;
+  const ps=document.getElementById('pause-screen'),icon=document.getElementById('pause-icon');
+  if(isPaused){ps.classList.add('show');icon.innerHTML='<polygon points="3,2 15,9 3,16" fill="white"/>';joyVx=0;joyVy=0;document.getElementById('joystick-base').style.display='none';}
+  else{ps.classList.remove('show');icon.innerHTML='<rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/>';}
+}
+
+function setupJoystick(){
+  const zone=document.getElementById('joystick-zone'),base=document.getElementById('joystick-base'),knob=document.getElementById('joystick-knob');
+  const R=VW*0.13;let active=false,ox=0,oy=0;
+  function showBase(cx,cy){const zr=zone.getBoundingClientRect();ox=cx-zr.left;oy=cy-zr.top;const bh=VW*0.15;base.style.left=(ox-bh)+'px';base.style.top=(oy-bh)+'px';base.style.display='block';knob.style.left='50%';knob.style.top='50%';knob.style.transform='translate(-50%,-50%)';}
+  function moveKnob(cx,cy){const zr=zone.getBoundingClientRect();let dx=(cx-zr.left)-ox,dy=(cy-zr.top)-oy,dist=Math.sqrt(dx*dx+dy*dy);if(dist>R){dx=dx/dist*R;dy=dy/dist*R;}knob.style.left=(VW*0.15+dx)+'px';knob.style.top=(VW*0.15+dy)+'px';knob.style.transform='translate(-50%,-50%)';joyVx=dx/R;joyVy=dy/R;}
+  function reset(){active=false;base.style.display='none';joyVx=0;joyVy=0;}
+  zone.addEventListener('touchstart',e=>{e.preventDefault();if(isPaused)return;active=true;showBase(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+  zone.addEventListener('touchmove',e=>{e.preventDefault();if(!active||isPaused)return;moveKnob(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+  zone.addEventListener('touchend',e=>{e.preventDefault();reset();},{passive:false});
+  zone.addEventListener('touchcancel',e=>{e.preventDefault();reset();},{passive:false});
+  zone.addEventListener('mousedown',e=>{e.preventDefault();if(isPaused)return;active=true;showBase(e.clientX,e.clientY);});
+  zone.addEventListener('mousemove',e=>{if(!active||isPaused)return;e.preventDefault();moveKnob(e.clientX,e.clientY);});
+  zone.addEventListener('mouseup',()=>reset());zone.addEventListener('mouseleave',()=>{if(active)reset();});
+}
+
+const SPAWN=[{from:0,iv:4000,n:1},{from:20,iv:3200,n:1},{from:40,iv:2800,n:2},{from:60,iv:2400,n:2},{from:120,iv:2000,n:3},{from:180,iv:1600,n:3},{from:240,iv:1200,n:4},{from:300,iv:1000,n:5}];
+function spawnCfg(ms){let c=SPAWN[0];for(const s of SPAWN)if(ms/1000>=s.from)c=s;return c;}
+const UPGRADES=[
+  {icon:'⚔️',name:'공격력 강화',desc:'데미지 +20%',apply:s=>{s.damage*=1.2;}},
+  {icon:'💨',name:'이동속도 증가',desc:'플레이어 속도만 +15%',apply:s=>{s.speed*=1.15;}},
+  {icon:'🔥',name:'공격속도 증가',desc:'발사 간격 -20%',apply:s=>{s.fireRate*=0.8;}},
+  {icon:'❤️',name:'HP 회복',desc:'최대HP +20',apply:s=>{s.maxHp+=20;s.hp=Math.min(s.hp+20,s.maxHp);}},
+  {icon:'🧲',name:'젬 흡수',desc:'흡수 범위 +50%',apply:s=>{s.magnetRange*=1.5;}},
+  {icon:'🔫',name:'산탄총',desc:'8방향 동시 발사!',apply:s=>{s.gunType='shotgun';}},
+  {icon:'🎯',name:'유도탄',desc:'적을 추적하는 탄환!',apply:s=>{s.gunType='homing';}},
+  {icon:'💥',name:'로켓런처',desc:'폭발 범위 공격!',apply:s=>{s.gunType='rocket';}},
+  {icon:'⚡',name:'레이저',desc:'관통하는 레이저빔!',apply:s=>{s.gunType='laser';}},
+  {icon:'🔄',name:'멀티샷 +1',desc:'투사체 수 +1',apply:s=>{s.bulletCount+=1;}},
+];
+
+function makeTextures(scene){
+  // ═══════════════════════════════════════════════════════
+  // 여고생 플레이어 96×108px (32×36 grid, S=3px/dot)
+  // ═══════════════════════════════════════════════════════
+  function makeGirl(name,flip,wf){
+    const g=scene.add.graphics();
+    const S=1, GW=32, GH=36;
+    function p(x,y,w,h,col,a=1){
+      g.fillStyle(col,a);
+      const rx=flip?((GW-x-w)*S):(x*S);
+      g.fillRect(rx,y*S,w*S,h*S);
+    }
+    // 그림자
+    g.fillStyle(0x000000,0.18); g.fillEllipse(GW*S/2,GH*S-4,GW*S*0.75,14);
+
+    // ── 다리+구두 (걷기 4프레임) ──
+    const LF=[
+      {lx:9, rx:18, lo:0,  ro:0 },
+      {lx:7, rx:20, lo:-2, ro:2 },
+      {lx:9, rx:18, lo:0,  ro:0 },
+      {lx:11,rx:16, lo:2,  ro:-2},
+    ][wf%4];
+    // 왼다리
+    p(LF.lx,   28+LF.lo, 5,4, 0xffcc99); // 종아리 피부
+    p(LF.lx+1, 28+LF.lo, 3,2, 0xffe0bb); // 무릎 하이라이트
+    p(LF.lx+1, 29+LF.lo, 2,1, 0xffddaa); // 무릎 뼈
+    p(LF.lx-1, 31+LF.lo, 7,4, 0x1e2870); // 구두
+    p(LF.lx,   31+LF.lo, 5,2, 0x2a3aaa); // 구두 앞코 밝음
+    p(LF.lx-1, 34+LF.lo, 2,1, 0x4455cc); // 구두 뒤꿈치
+    p(LF.lx,   31+LF.lo, 4,1, 0x6677dd); // 구두 하이라이트
+    // 오른다리
+    p(LF.rx,   28+LF.ro, 5,4, 0xffcc99);
+    p(LF.rx+1, 28+LF.ro, 3,2, 0xffe0bb);
+    p(LF.rx+1, 29+LF.ro, 2,1, 0xffddaa);
+    p(LF.rx-1, 31+LF.ro, 7,4, 0x1e2870);
+    p(LF.rx,   31+LF.ro, 5,2, 0x2a3aaa);
+    p(LF.rx-1, 34+LF.ro, 2,1, 0x4455cc);
+    p(LF.rx,   31+LF.ro, 4,1, 0x6677dd);
+
+    // ── 세라복 치마 (네이비) ──
+    p(5, 21, 22,9, 0x14226a); // 치마 외곽(짙음)
+    p(6, 22, 20,7, 0x1c2e88); // 치마 베이스
+    p(7, 23, 18,5, 0x2040aa); // 밝은 면
+    p(8, 24, 16,3, 0x2a4ecc); // 하이라이트 중심
+    // 치마 주름선
+    for(let i=0;i<6;i++) p(8+i*3, 23, 1,6, 0x14226a);
+    // 치마 밑단
+    p(5, 29, 22,1, 0x2a3a9a);
+    p(6, 29, 20,1, 0x3355bb);
+
+    // ── 세라복 상의 (흰색) ──
+    p(6, 11, 20,12, 0xf0f0f8); // 상의 외곽
+    p(7, 12, 18,10, 0xf8f8ff); // 상의 베이스
+    p(8, 12, 16, 9, 0xffffff); // 상의 밝음
+    p(8, 11, 16, 2, 0xe8e8f0); // 어깨 그림자
+    // 옷 주름/입체감
+    p(9,  14, 1,8, 0xe8e8f0);
+    p(14, 13, 1,9, 0xe8e8f0);
+    p(20, 14, 1,8, 0xeeeef6);
+    p(11, 12, 3,9, 0xf5f5ff);
+
+    // ── 세라복 칼라 (네이비 V자) ──
+    p(11,11, 10,6, 0x14226a); // 칼라 베이스
+    p(12,12,  8,4, 0x1c2e88); // 칼라 밝음
+    p(13,11,  6,8, 0x14226a); // V넥 삼각
+    p(14,11,  4,9, 0x1c2e88); // V넥 안쪽
+    p(15,13,  2,7, 0x2244aa); // V넥 중심
+    // 칼라 테두리 선
+    p(11,11, 1,6, 0x0e1a55);
+    p(20,11, 1,6, 0x0e1a55);
+
+    // ── 빨간 리본 (나비넥타이) ──
+    p(12,16, 4,5, 0xbb1a1a); // 리본 왼쪽
+    p(16,16, 4,5, 0xbb1a1a); // 리본 오른쪽
+    p(13,17, 6,3, 0xdd2222); // 리본 밝음
+    p(14,18, 4,2, 0xff3333); // 리본 하이라이트
+    p(14,15, 4,2, 0x991111); // 매듭 어두움
+    p(15,16, 2,2, 0xcc2222); // 매듭 중심
+    p(14,17, 1,1, 0xff5555); // 매듭 반짝임
+
+    // ── 소매 (흰색, 양쪽) ──
+    p(4, 12, 4,10, 0xf0f0f8); // 왼소매 외곽
+    p(5, 13, 3, 8, 0xfafafa); // 왼소매
+    p(5, 20, 3, 2, 0xe8e8f0); // 왼소매 밑단
+    p(4, 20, 4, 1, 0xddddee); // 왼소매 밑단선
+
+    // ── 왼팔 흔들기 ──
+    const ao=wf%2===0?0:3;
+    p(2, 13+ao, 4,9, 0xffcc99); // 팔 피부
+    p(3, 13+ao, 3,8, 0xffddaa); // 팔 하이라이트
+    p(3, 14+ao, 1,6, 0xffe0bb); // 팔 중심 밝음
+    p(2, 21+ao, 4,2, 0xf8f8ff); // 소매끝
+
+    // ── 총 (권총, 오른손) ──
+    // 손잡이
+    p(22,12, 3,8, 0x555555);
+    p(22,12, 2,7, 0x666666);
+    p(23,13, 1,5, 0x777777); // 손잡이 하이라이트
+    p(22,18, 3,2, 0x444444); // 손잡이 하단
+    // 방아쇠 울
+    p(21,17, 5,3, 0x888888);
+    p(22,18, 3,4, 0x999999);
+    p(22,19, 2,2, 0xaaaaaa); // 방아쇠
+    // 총 몸통
+    p(20,11, 11,5, 0x333333);
+    p(21,12,  9,3, 0x444444);
+    p(21,11,  9,2, 0x555555); // 슬라이드 윗면
+    p(20,11,  2,5, 0x222222); // 몸통 후방
+    // 총신
+    p(25, 9,  9,3, 0x222222);
+    p(26, 9,  8,2, 0x333333);
+    p(26, 9,  6,1, 0x555555); // 총신 하이라이트
+    p(32, 9,  2,3, 0x111111); // 총구
+    p(32,10,  2,1, 0x333333); // 총구 하이라이트
+    // 가늠자
+    p(26,10,  1,2, 0x777777);
+    p(30,10,  1,2, 0x777777);
+    // 오른팔
+    p(20,13,  4,7, 0xffcc99);
+    p(21,13,  3,6, 0xffddaa);
+    p(21,14,  2,4, 0xffe0bb);
+
+    // ── 머리카락 (검정 단발, 고해상도) ──
+    // 뒷머리 볼륨
+    p(5, 0, 22,11, 0x0f0f0f); // 뒷머리 베이스
+    p(4, 2,  3,12, 0x111111); // 왼쪽 옆머리
+    p(25, 2, 3,10, 0x111111); // 오른쪽 옆머리
+    p(5, 8, 22, 6, 0x181818); // 머리 하단부
+    // 옆머리 디테일
+    p(4, 3,  2,7, 0x161616); p(4, 5, 1,4, 0x202020);
+    p(26, 3, 2,7, 0x161616); p(27, 5, 1,4, 0x202020);
+    // 머리 뒤 윤곽 어두운 선
+    p(5, 0, 1,10, 0x080808);
+    p(26, 0,1,10, 0x080808);
+    // ── 앞머리 (이마 덮는 단발 앞머리) ──
+    // 앞머리 베이스 — 이마 y=2~7까지 덮음
+    p(7, 0, 18, 8, 0x0f0f0f); // 앞머리 전체 블록
+    p(8, 1, 16, 7, 0x111111); // 앞머리 안쪽
+    // 앞머리 아랫선 (울퉁불퉁하게 — 자연스러운 머리결)
+    p(8,  6,  2, 2, 0x0f0f0f); // 왼쪽 앞머리 끝 (낮게)
+    p(10, 5,  3, 3, 0x0f0f0f);
+    p(13, 7,  2, 1, 0x0f0f0f); // 중앙 살짝 위로
+    p(15, 6,  3, 2, 0x0f0f0f);
+    p(18, 5,  3, 3, 0x0f0f0f);
+    p(21, 6,  2, 2, 0x0f0f0f); // 오른쪽 앞머리 끝
+    // 앞머리 아랫단 털 (삐져나온 머리결)
+    p(8,  7,  1, 2, 0x141414);
+    p(11, 8,  2, 1, 0x141414);
+    p(14, 8,  2, 1, 0x141414); // 중앙 앞머리 살짝 내려옴
+    p(17, 8,  1, 2, 0x141414);
+    p(20, 7,  2, 1, 0x141414);
+    p(22, 7,  1, 1, 0x141414);
+    // 앞머리 하이라이트 (빛 반사)
+    p(11, 0, 4, 2, 0x282828);
+    p(12, 0, 6, 1, 0x333333);
+    p(13, 1, 4, 1, 0x2e2e2e);
+    p(14, 2, 3, 1, 0x2a2a2a);
+    // 앞머리 결 (세로 선)
+    p(9,  2, 1, 5, 0x080808);
+    p(13, 1, 1, 6, 0x080808);
+    p(17, 2, 1, 5, 0x080808);
+    p(21, 2, 1, 4, 0x080808);
+
+    // ── 얼굴 (피부, 고해상도) — 앞머리 아래부터 시작 ──
+    p(8,  4, 16,8, 0xffcc99); // 얼굴 베이스 (y=4부터, 앞머리 아래)
+    p(9,  5, 14,7, 0xffddaa); // 얼굴 밝은 중심
+    p(10, 6, 12,5, 0xffe0bb); // 이마 하이라이트
+    p(11, 6, 10,3, 0xffe8cc); // 코 위 하이라이트
+    // 귀
+    p(7, 6, 2,4, 0xffcc99); p(7, 7, 2,3, 0xffbbaa); p(7, 7, 1,2, 0xffaaaa);
+    p(23, 6,2,4, 0xffcc99); p(23, 7,2,3, 0xffbbaa); p(24, 7,1,2, 0xffaaaa);
+    // 얼굴 윤곽 그림자
+    p(8,  2, 1,9, 0xeebbaa);
+    p(23, 2, 1,9, 0xeebbaa);
+    p(9, 10, 14,1, 0xeebb99);
+
+    // ── 눈썹 ──
+    p(10, 5, 5,1, 0x221111); p(10, 5, 4,1, 0x2a1a1a); p(10, 5, 3,1, 0x331f1f);
+    p(17, 5, 5,1, 0x221111); p(17, 5, 4,1, 0x2a1a1a); p(17, 5, 3,1, 0x331f1f);
+
+    // ── 왼눈 (흰자+홍채+동공+하이라이트) ──
+    p(10, 6, 5,4, 0xffffff); // 흰자
+    p(11, 6, 4,4, 0x4466ee); // 홍채 (파랑)
+    p(12, 6, 3,4, 0x2244cc); // 홍채 짙음
+    p(12, 7, 3,3, 0x1133bb); // 홍채 중간
+    p(12, 7, 2,3, 0x0022aa); // 동공
+    p(13, 7, 1,2, 0x113399); // 동공 중심
+    p(12, 6, 1,2, 0x6688ff); // 홍채 테두리 밝음
+    p(11, 6, 1,2, 0xffffff); // 눈 하이라이트 강한
+    p(11, 7, 1,1, 0xddeeff); // 눈 하이라이트 약함
+    p(10, 9, 1,1, 0xddc8c8); // 눈 아래 그림자
+    p(14, 9, 1,1, 0xddc8c8);
+    // 속눈썹 (위)
+    p(10, 6, 1,1, 0x110000); p(11, 5, 1,2, 0x110000); p(13, 5, 1,2, 0x110000); p(14, 6, 1,1, 0x110000);
+    // 눈 테두리
+    p(10, 6, 5,1, 0x221111); p(10, 9, 5,1, 0x221111); p(10, 6,1,4, 0x221111); p(14, 6,1,4, 0x221111);
+
+    // ── 오른눈 ──
+    p(17, 6, 5,4, 0xffffff);
+    p(17, 6, 4,4, 0x4466ee);
+    p(18, 6, 3,4, 0x2244cc);
+    p(18, 7, 3,3, 0x1133bb);
+    p(18, 7, 2,3, 0x0022aa);
+    p(19, 7, 1,2, 0x113399);
+    p(18, 6, 1,2, 0x6688ff);
+    p(17, 6, 1,2, 0xffffff);
+    p(17, 7, 1,1, 0xddeeff);
+    p(16, 9, 1,1, 0xddc8c8); p(21, 9, 1,1, 0xddc8c8);
+    p(17, 6, 1,1, 0x110000); p(18, 5,1,2, 0x110000); p(20, 5,1,2, 0x110000); p(21, 6,1,1, 0x110000);
+    p(17, 6, 5,1, 0x221111); p(17, 9,5,1, 0x221111); p(17, 6,1,4, 0x221111); p(21, 6,1,4, 0x221111);
+
+    // ── 코 ──
+    p(14, 8, 3,2, 0xeebb99); // 코 그림자
+    p(15, 9, 2,2, 0xddaa88); // 콧망울
+    p(14, 9, 1,1, 0xcc9977); p(17, 9,1,1, 0xcc9977);
+
+    // ── 볼 홍조 ──
+    p(9,  8, 4,3, 0xffaaaa); p(9,  9, 3,2, 0xff9999); p(9, 10, 2,1, 0xff8888);
+    p(19, 8, 4,3, 0xffaaaa); p(19, 9, 3,2, 0xff9999); p(19,10, 2,1, 0xff8888);
+
+    // ── 입 ──
+    p(13,10, 6,1, 0xdd7777); // 입술선
+    p(13,11, 6,2, 0xff9999); // 입술 베이스
+    p(14,11, 4,2, 0xffaaaa); // 입술 밝음
+    p(14,10, 4,1, 0xffbbbb); // 입술 위 선
+    p(15,12, 2,1, 0xee8888); // 입술 아래 선
+    p(14,11, 1,1, 0xffc8c8); // 입술 하이라이트
+
+    g.generateTexture(name, GW*S, GH*S); // 32×36
+    g.destroy();
+  }
+  for(let f=0;f<4;f++) makeGirl(`player_r${f}`,false,f);
+  for(let f=0;f<4;f++) makeGirl(`player_l${f}`,true, f);
+
+  // ── 일반 좀비비둘기 (회색) 16×20px, 날개짓 4프레임 ──
+  function makePigeon(name, flip, wf){
+    const g=scene.add.graphics();
+    const S=1, GW=16, GH=20;
+    function dp(x,y,w,h,col,a=1){
+      g.fillStyle(col,a);
+      const rx=flip?((GW-x-w)*S):(x*S);
+      g.fillRect(rx,y*S,w*S,h*S);
+    }
+    g.fillStyle(0x000000,0.18); g.fillEllipse(8,20,12,5);
+    // 발
+    dp(3,18,2,2,0xcc8888); dp(2,19,2,1,0xbb7777); dp(4,19,3,1,0xcc8888); dp(5,18,1,1,0xaa6666);
+    dp(10,18,2,2,0xcc8888); dp(9,19,2,1,0xbb7777); dp(11,19,3,1,0xcc8888); dp(12,18,1,1,0xaa6666);
+    // 다리
+    dp(3,16,2,3,0xcc8888); dp(10,16,2,3,0xcc8888);
+    // 꼬리
+    dp(0,13,3,5,0x888888); dp(1,12,2,4,0x999999);
+    dp(13,13,3,5,0x888888); dp(13,12,2,4,0x999999);
+    dp(5,15,6,4,0x888888); dp(6,14,4,4,0x999999); dp(7,13,2,3,0xaaaaaa);
+    dp(1,13,1,4,0x777777); dp(6,15,1,3,0x888888); dp(9,15,1,3,0x888888); dp(14,13,1,4,0x777777);
+
+    // ── 날개짓 4프레임 ──
+    // wf0: 날개 내림 (접힘)
+    // wf1: 날개 올림 (위로 펼침)
+    // wf2: 날개 최대 올림
+    // wf3: 날개 내리는 중
+    const wingFrames=[
+      // frame0: 날개 접힘 (옆에 딱 붙음)
+      ()=>{
+        dp(0,7,3,9,0x888888); dp(1,8,2,7,0x999999);
+        dp(1,9,2,1,0x777777); dp(1,11,2,1,0x777777); dp(1,13,2,1,0x777777);
+        dp(13,7,3,9,0x888888); dp(13,8,2,7,0x999999);
+        dp(13,9,2,1,0x777777); dp(13,11,2,1,0x777777); dp(13,13,2,1,0x777777);
+      },
+      // frame1: 날개 살짝 올림
+      ()=>{
+        dp(0,5,4,8,0x888888); dp(0,4,3,6,0x999999); dp(0,6,2,5,0x777777);
+        dp(1,5,3,1,0x777777); dp(1,7,3,1,0x777777); dp(1,9,3,1,0x777777);
+        dp(12,5,4,8,0x888888); dp(13,4,3,6,0x999999); dp(14,6,2,5,0x777777);
+        dp(12,5,3,1,0x777777); dp(12,7,3,1,0x777777); dp(12,9,3,1,0x777777);
+      },
+      // frame2: 날개 최대 올림 (활짝 위로)
+      ()=>{
+        dp(0,2,4,7,0x888888); dp(0,1,3,6,0x999999); dp(0,3,2,4,0x777777);
+        dp(1,2,3,1,0x777777); dp(1,4,3,1,0x777777); dp(0,6,4,1,0x888888);
+        dp(12,2,4,7,0x888888); dp(13,1,3,6,0x999999); dp(14,3,2,4,0x777777);
+        dp(12,2,3,1,0x777777); dp(12,4,3,1,0x777777); dp(12,6,4,1,0x888888);
+      },
+      // frame3: 날개 내리는 중 (살짝 펼쳐짐)
+      ()=>{
+        dp(0,5,4,9,0x888888); dp(0,4,3,7,0x999999); dp(0,7,2,5,0x777777);
+        dp(1,6,3,1,0x777777); dp(1,8,3,1,0x777777); dp(1,10,3,1,0x777777);
+        dp(12,5,4,9,0x888888); dp(13,4,3,7,0x999999); dp(14,7,2,5,0x777777);
+        dp(12,6,3,1,0x777777); dp(12,8,3,1,0x777777); dp(12,10,3,1,0x777777);
+      },
+    ];
+    wingFrames[wf%4]();
+
+    // 몸통
+    dp(1,8,14,9,0x888888); dp(2,7,12,10,0x999999); dp(3,8,10,8,0xaaaaaa);
+    dp(4,9,8,6,0xbbbbbb); dp(5,10,6,4,0xcccccc);
+    dp(5,10,6,5,0xdddddd); dp(6,11,4,3,0xeeeeee);
+    dp(2,9,1,6,0x888888); dp(5,8,1,7,0x888888); dp(8,8,1,7,0x888888); dp(11,8,1,6,0x888888);
+    dp(4,16,8,1,0x888888);
+    // 목
+    dp(5,5,6,4,0x999999); dp(6,6,4,3,0xaaaaaa);
+    dp(5,6,2,2,0x8899aa); dp(7,5,2,2,0x99aa88); dp(9,6,2,2,0xaa8899);
+    // 머리
+    dp(4,2,8,5,0x999999); dp(5,1,6,5,0xaaaaaa); dp(6,2,4,4,0xbbbbbb);
+    dp(7,2,3,3,0xcccccc); dp(8,1,2,2,0xdddddd);
+    dp(4,2,1,4,0x888888); dp(11,2,1,4,0x888888); dp(4,6,8,1,0x888888);
+    // 눈
+    dp(5,3,2,2,0x220000); dp(5,3,2,2,0xcc0000); dp(6,3,1,1,0xff3333);
+    dp(5,3,2,1,0x553333); dp(6,4,1,1,0xffffff);
+    dp(10,3,2,2,0x220000); dp(10,3,2,2,0xcc0000); dp(11,3,1,1,0xff3333);
+    dp(10,3,2,1,0x553333); dp(11,4,1,1,0xffffff);
+    // 부리
+    dp(11,4,4,2,0xcc9988); dp(12,6,3,1,0xbb8877);
+    dp(11,4,2,1,0xddbbaa); dp(14,5,1,2,0xaa7766);
+    dp(11,5,4,1,0x996655);
+    dp(10,3,3,2,0xddbbaa); dp(11,2,2,1,0xffffff);
+    // 좀비 고름+반점
+    dp(4,10,2,2,0x44ee44); dp(10,8,2,2,0x44ee44); dp(3,7,2,1,0x33dd33);
+    dp(7,13,2,2,0x44ee44); dp(12,11,1,2,0x33dd33);
+    dp(6,9,2,2,0x777777); dp(10,12,2,1,0x666666); dp(4,12,2,1,0x777777);
+
+    g.generateTexture(name, GW, GH);
+    g.destroy();
+  }
+  // 오른쪽 4프레임 + 왼쪽 4프레임
+  for(let f=0;f<4;f++) makePigeon(`enemy_r${f}`, false, f);
+  for(let f=0;f<4;f++) makePigeon(`enemy_l${f}`, true,  f);
+
+
+  // ═══════════════════════════════════════════════════════
+  // 보스 좀비비둘기 (흰색+초록 혼합) — 56×68px (28×34 grid, S=2)
+  // 흰 깃털 기반에 초록빛이 섞인 대형 좀비비둘기, 왕관 착용
+  // ═══════════════════════════════════════════════════════
+  function makeBoss(name,flip,wf){
+    const g=scene.add.graphics();
+    const S=2, GW=28, GH=34;
+    function dp(x,y,w,h,col,a=1){
+      g.fillStyle(col,a);
+      const rx=flip?((GW-x-w)*S):(x*S);
+      g.fillRect(rx,y*S,w*S,h*S);
+    }
+    g.fillStyle(0x000000,0.22); g.fillEllipse(GW*S/2,GH*S-4,GW*S*0.75,14);
+
+    // ── 발+다리 (걷기 4프레임) ──
+    const lf=[
+      {lx:3,rx:16,lo:0, ro:0 },
+      {lx:1,rx:18,lo:-2,ro:2 },
+      {lx:3,rx:16,lo:0, ro:0 },
+      {lx:5,rx:14,lo:2, ro:-2},
+    ][wf%4];
+    // 왼발
+    dp(lf.lx,  30+lf.lo,3,3,0xaaccaa); dp(lf.lx-1,32+lf.lo,4,1,0x88aa88);
+    dp(lf.lx+3,32+lf.lo,5,1,0x99bb99); dp(lf.lx-3,32+lf.lo,3,1,0x88aa88);
+    dp(lf.lx,  33+lf.lo,3,1,0x77aa77); dp(lf.lx+4,31+lf.lo,1,2,0x99bb99);
+    // 왼다리
+    dp(lf.lx,  25+lf.lo,4,6,0xddeedd); dp(lf.lx+1,26+lf.lo,3,5,0xeeffee);
+    dp(lf.lx+1,27+lf.lo,2,4,0xbbddbb); dp(lf.lx,  27+lf.lo,2,2,0x66aa66);
+    // 오른발
+    dp(lf.rx,  30+lf.ro,3,3,0xaaccaa); dp(lf.rx-1,32+lf.ro,4,1,0x88aa88);
+    dp(lf.rx+3,32+lf.ro,5,1,0x99bb99); dp(lf.rx-3,32+lf.ro,3,1,0x88aa88);
+    dp(lf.rx,  33+lf.ro,3,1,0x77aa77); dp(lf.rx+4,31+lf.ro,1,2,0x99bb99);
+    // 오른다리
+    dp(lf.rx,  25+lf.ro,4,6,0xddeedd); dp(lf.rx+1,26+lf.ro,3,5,0xeeffee);
+    dp(lf.rx+1,27+lf.ro,2,4,0xbbddbb); dp(lf.rx+2,29+lf.ro,2,2,0x55bb55);
+
+    // ── 꼬리 ──
+    dp(0,20,4,8,0xddffdd); dp(0,19,3,6,0xeeffee); dp(0,22,2,6,0xcceecc);
+    dp(24,20,4,8,0xddffdd); dp(25,19,3,6,0xeeffee); dp(26,22,2,6,0xcceecc);
+    dp(7,23,14,7,0xeeffee); dp(8,22,12,7,0xffffff); dp(9,21,10,6,0xffffff);
+    dp(1,21,1,6,0x44bb44); dp(3,20,1,7,0x55cc55);
+    dp(8,23,1,6,0x44bb44); dp(11,22,1,6,0x55cc55); dp(14,22,1,6,0x44bb44); dp(17,23,1,6,0x55cc55);
+    dp(24,21,1,6,0x44bb44); dp(26,20,1,7,0x55cc55);
+
+    // ── 날개짓 (4프레임) ──
+    const wf4=wf%4;
+    if(wf4===0){
+      // 접힘
+      dp(0,12,6,13,0xddeedd); dp(1,13,5,11,0xeeffee); dp(0,14,3,9,0xcceecc);
+      dp(1,11,5,5,0xffffff); dp(0,11,4,5,0xeeffee);
+      dp(1,14,5,1,0xcceecc); dp(1,16,5,1,0xcceecc); dp(1,18,5,1,0xcceecc); dp(1,20,5,1,0xcceecc);
+      dp(2,13,1,11,0x44bb44); dp(4,14,1,10,0x55cc55);
+      dp(22,12,6,13,0xddeedd); dp(22,13,5,11,0xeeffee); dp(25,14,3,9,0xcceecc);
+      dp(22,11,5,5,0xffffff); dp(24,11,4,5,0xeeffee);
+      dp(22,14,5,1,0xcceecc); dp(22,16,5,1,0xcceecc); dp(22,18,5,1,0xcceecc); dp(22,20,5,1,0xcceecc);
+      dp(22,13,1,11,0x55cc55); dp(24,14,1,10,0x44bb44);
+    } else if(wf4===1){
+      // 살짝 올림
+      dp(0,8,7,12,0xddeedd); dp(0,7,6,10,0xeeffee); dp(0,9,4,8,0xcceecc);
+      dp(0,7,5,4,0xffffff);
+      dp(1,10,6,1,0xcceecc); dp(1,13,6,1,0xcceecc); dp(1,16,6,1,0xcceecc); dp(1,18,5,1,0xcceecc);
+      dp(1,9,1,10,0x44bb44); dp(3,10,1,9,0x55cc55);
+      dp(21,8,7,12,0xddeedd); dp(22,7,6,10,0xeeffee); dp(24,9,4,8,0xcceecc);
+      dp(23,7,5,4,0xffffff);
+      dp(21,10,6,1,0xcceecc); dp(21,13,6,1,0xcceecc); dp(21,16,6,1,0xcceecc); dp(22,18,5,1,0xcceecc);
+      dp(26,9,1,10,0x55cc55); dp(24,10,1,9,0x44bb44);
+    } else if(wf4===2){
+      // 최대 올림 (활짝 위로)
+      dp(0,4,7,10,0xddeedd); dp(0,3,6,9,0xeeffee); dp(0,5,4,7,0xcceecc);
+      dp(0,3,6,4,0xffffff);
+      dp(1,5,6,1,0xcceecc); dp(1,8,6,1,0xcceecc); dp(1,11,6,1,0xcceecc); dp(0,13,6,1,0xcceecc);
+      dp(1,4,1,10,0x44bb44); dp(3,5,1,9,0x55cc55); dp(5,4,1,8,0x44bb44);
+      dp(21,4,7,10,0xddeedd); dp(22,3,6,9,0xeeffee); dp(24,5,4,7,0xcceecc);
+      dp(22,3,6,4,0xffffff);
+      dp(21,5,6,1,0xcceecc); dp(21,8,6,1,0xcceecc); dp(21,11,6,1,0xcceecc); dp(22,13,6,1,0xcceecc);
+      dp(26,4,1,10,0x55cc55); dp(24,5,1,9,0x44bb44); dp(22,4,1,8,0x55cc55);
+    } else {
+      // 내리는 중
+      dp(0,9,7,13,0xddeedd); dp(0,8,6,11,0xeeffee); dp(0,10,4,9,0xcceecc);
+      dp(0,8,6,4,0xffffff);
+      dp(1,11,6,1,0xcceecc); dp(1,14,6,1,0xcceecc); dp(1,17,5,1,0xcceecc); dp(1,19,5,1,0xcceecc);
+      dp(1,10,1,11,0x44bb44); dp(3,11,1,10,0x55cc55);
+      dp(21,9,7,13,0xddeedd); dp(22,8,6,11,0xeeffee); dp(24,10,4,9,0xcceecc);
+      dp(22,8,6,4,0xffffff);
+      dp(21,11,6,1,0xcceecc); dp(21,14,6,1,0xcceecc); dp(22,17,5,1,0xcceecc); dp(22,19,5,1,0xcceecc);
+      dp(26,10,1,11,0x55cc55); dp(24,11,1,10,0x44bb44);
+    }
+
+    // 몸통 (크고 통통, 흰+초록 혼합)
+    dp(3,13,22,14,0xddeedd);
+    dp(4,12,20,15,0xeeffee);
+    dp(5,13,18,13,0xffffff);
+    dp(6,14,16,11,0xffffff);
+    dp(7,15,14, 9,0xffffff);
+    dp(8,16,12, 7,0xffffff);
+    // 배 (흰색 최밝음)
+    dp(9,15,10,8,0xffffff); dp(10,16,8,6,0xffffff);
+    // 몸통 초록 얼룩 (좀비화)
+    dp(5,14,2,3,0x55cc55); dp(8,13,2,4,0x44bb44); dp(13,14,3,3,0x55cc55);
+    dp(18,15,2,4,0x44bb44); dp(6,19,3,3,0x55cc55); dp(15,18,3,3,0x44bb44);
+    dp(11,22,4,2,0x55cc55); dp(4,21,3,2,0x44bb44); dp(20,20,3,2,0x55cc55);
+    // 몸통 깃털 결
+    dp(5,14,1,10,0xddeeee); dp(8,13,1,11,0xddeeee); dp(11,13,1,11,0xddeeee);
+    dp(14,13,1,11,0xddeeee); dp(17,13,1,10,0xddeeee); dp(20,14,1,9,0xddeeee);
+    dp(3,24,22,2,0xddeedd); dp(4,25,20,1,0xccddcc);
+
+    // 목 (굵음, 흰+초록 무지갯빛)
+    dp(10,8,8,6,0xeeffee); dp(11,9,6,5,0xffffff); dp(11,8,6,3,0xffffff);
+    dp(12,7,5,4,0xeeffee); dp(13,6,4,3,0xffffff);
+    // 목 무지갯빛 초록 광택
+    dp(10,9,2,4,0x66dd66); dp(12,8,2,4,0x44cc44); dp(14,9,2,3,0x55dd55);
+    dp(11,10,1,3,0x88ee88); dp(15,10,1,3,0x88ee88);
+    dp(10,10,2,2,0x99ff99); // 밝은 초록 광택
+
+    // 머리 (둥글고 큰 보스 머리)
+    dp(6,2,16,9,0xeeffee);
+    dp(7,1,14,9,0xffffff);
+    dp(8,2,12,8,0xffffff);
+    dp(9,3,10,6,0xffffff);
+    dp(10,3,8,5,0xffffff); // 머리 최밝음
+    dp(11,2,6,2,0xffffff); // 이마 하이라이트
+    // 머리 초록 얼룩
+    dp(7,5,2,3,0x55cc55); dp(17,4,2,3,0x44bb44); dp(12,7,3,2,0x55cc55);
+    // 머리 윤곽
+    dp(6,2,1,8,0xcceecc); dp(21,2,1,8,0xcceecc); dp(6,10,16,1,0xcceecc);
+
+    // ── 왕관 (황금, 5촉) ──
+    dp(6, 0,2,3,0xffcc00); dp(8, 0,1,4,0xffcc00); dp(11,0,2,3,0xffcc00);
+    dp(14,0,2,3,0xffcc00); dp(17,0,1,4,0xffcc00); dp(19,0,2,3,0xffcc00);
+    dp(6, 2,16,3,0xffaa00);
+    dp(7, 3,14,2,0xffcc22);
+    dp(6, 2,2,1,0xffee55); dp(11,2,2,1,0xffee55); dp(16,2,2,1,0xffee55); dp(20,2,2,1,0xffee55);
+    dp(9, 0,1,1,0xffffff); dp(13,0,1,1,0xffffff); dp(18,0,1,1,0xffffff);
+    // 보석
+    dp(9,2,2,2,0xff3333); dp(13,2,2,2,0x33aaff); dp(17,2,2,2,0x33ff55);
+
+    // ── 눈 (크고 무서운 빨간 눈) ──
+    dp(8,4,5,5,0x110000);
+    dp(8,5,5,4,0xbb0000); dp(9,4,4,4,0xee2222);
+    dp(10,4,3,3,0xff4444); dp(11,4,2,2,0xff7777);
+    dp(11,5,1,1,0xffaaaa); dp(9,7,1,1,0xffffff);
+    dp(8,8,1,1,0x880000); dp(12,8,1,1,0x880000);
+    dp(8,4,5,1,0x442222); dp(7,4,2,1,0x331111); dp(12,4,2,1,0x331111);
+    dp(17,4,5,5,0x110000);
+    dp(17,5,5,4,0xbb0000); dp(18,4,4,4,0xee2222);
+    dp(19,4,3,3,0xff4444); dp(20,4,2,2,0xff7777);
+    dp(20,5,1,1,0xffaaaa); dp(18,7,1,1,0xffffff);
+    dp(17,8,1,1,0x880000); dp(21,8,1,1,0x880000);
+    dp(17,4,5,1,0x442222); dp(16,4,2,1,0x331111); dp(21,4,2,1,0x331111);
+    // 눈 주위 초록 썩음
+    dp(6,4,3,2,0x33aa33); dp(13,4,3,2,0x33aa33);
+    dp(6,7,3,2,0x33aa33); dp(13,7,3,2,0x33aa33);
+    dp(15,4,3,2,0x33aa33); dp(22,4,3,2,0x33aa33);
+    dp(15,7,3,2,0x33aa33); dp(22,7,3,2,0x33aa33);
+
+    // ── 부리 (크고 뭉툭 — 보스 비둘기, 초록빛 섞임) ──
+    dp(21,6,7,3,0xddccaa); // 윗부리
+    dp(22,7,5,2,0xeeddbb);
+    dp(22,6,3,1,0xffeedd); // 하이라이트
+    dp(27,7,2,3,0xbbaa88); // 부리 끝
+    dp(21,9,7,3,0xccc0a0); // 아랫부리
+    dp(22,10,5,2,0xddccbb);
+    dp(21,8,7,1,0x998866); // 부리 가운데 선
+    // cere (부리 위 혹)
+    dp(20,4,5,3,0xeeddcc); dp(21,3,4,2,0xffeedd); dp(22,3,3,1,0xffffff);
+    // 부리 초록 얼룩
+    dp(23,6,2,1,0x55cc55); dp(25,9,2,1,0x44bb44);
+
+    // ── 좀비 상처 + 고름 (흰 바탕에 초록이 선명) ──
+    dp(7,16,3,3,0x44ff44); dp(6,17,2,4,0x33ee33); dp(5,18,3,3,0x55ff55);
+    dp(19,12,3,4,0x44ff44); dp(18,13,4,3,0x55ff55); dp(20,14,3,3,0x33ee33);
+    dp(4,10,4,4,0x44ff44); dp(3,11,3,4,0x33ee33); dp(5,9,3,3,0x55ff55);
+    dp(11,23,5,3,0x44ff44); dp(12,24,3,4,0x33ee33); dp(10,22,4,3,0x55ff55);
+    dp(9,11,3,3,0x33ee33); dp(21,17,3,4,0x44ff44); dp(8,21,3,2,0x44ff44);
+    dp(16,20,2,3,0x55ff55); dp(3,21,3,2,0x33ee33); dp(14,10,3,2,0x44ff44);
+
+    // 흉터
+    dp(9,14,1,6,0x116611); dp(17,12,1,7,0x116611); dp(7,14,1,3,0x116611);
+    dp(21,16,1,4,0x116611); dp(13,10,1,3,0x116611);
+
+    // 썩은 반점 (흰 바탕에 초록 반점이 주)
+    dp(10,14,3,3,0x66cc66); dp(18,16,3,3,0x55bb55); dp(7,20,4,3,0x66cc66);
+    dp(14,10,3,3,0x55bb55); dp(11,21,3,2,0x77dd77); dp(4,17,3,2,0x66cc66);
+    dp(21,13,2,3,0x55bb55); dp(9,23,3,2,0x66cc66);
+
+    g.generateTexture(name, GW*S, GH*S); // 56×68
+    g.destroy();
+  }
+  for(let f=0;f<4;f++) makeBoss(`boss_r${f}`,false,f);
+  for(let f=0;f<4;f++) makeBoss(`boss_l${f}`,true, f);
+
+  // ── 젬 (다이아몬드, 20×18px) ──
+  const gg=scene.add.graphics();
+  gg.fillStyle(0x3322aa,1); gg.fillRect(6,0,8,2); gg.fillRect(4,2,12,2);
+  gg.fillStyle(0x5544cc,1); gg.fillRect(2,4,16,2);
+  gg.fillStyle(0x7766ee,1); gg.fillRect(0,6,20,2);
+  gg.fillStyle(0x9988ff,1); gg.fillRect(0,8,20,2);
+  gg.fillStyle(0xbbaaff,1); gg.fillRect(0,10,20,2);
+  gg.fillStyle(0x9988ff,1); gg.fillRect(2,12,16,2);
+  gg.fillStyle(0x7766ee,1); gg.fillRect(4,14,12,2);
+  gg.fillStyle(0x5544cc,1); gg.fillRect(6,16,8,2);
+  gg.fillStyle(0x3322aa,1); gg.fillRect(8,18,4,2);  // 끝부분
+  gg.fillStyle(0xffffff,1); gg.fillRect(6,2,5,4);   // 하이라이트 강함
+  gg.fillStyle(0xeeddff,1); gg.fillRect(4,5,4,3);   // 하이라이트 부드러움
+  gg.fillStyle(0xddccff,0.7); gg.fillRect(2,8,4,3); // 측면 하이라이트
+  gg.generateTexture('gem',20,20); gg.destroy();
+
+  // ── 총알 (14×10px) ──
+  const bg=scene.add.graphics();
+  bg.fillStyle(0xffee00,1); bg.fillRect(0,3,12,4);
+  bg.fillStyle(0xffffff,1); bg.fillRect(0,3,6,2);
+  bg.fillStyle(0xff8800,1); bg.fillRect(10,1,4,8);
+  bg.fillStyle(0xffcc00,1); bg.fillRect(2,3,5,1);
+  bg.fillStyle(0xffff88,1); bg.fillRect(1,4,3,1);
+  bg.generateTexture('bullet',14,10); bg.destroy();
+
+  // ── 유도탄 (16×16px) ──
+  const hg=scene.add.graphics();
+  hg.fillStyle(0x5500aa,1); hg.fillCircle(8,8,8);
+  hg.fillStyle(0x8822dd,1); hg.fillCircle(7,7,6);
+  hg.fillStyle(0xaa44ff,1); hg.fillCircle(6,6,4);
+  hg.fillStyle(0xcc88ff,1); hg.fillCircle(5,5,2);
+  hg.fillStyle(0xffffff,1); hg.fillCircle(4,4,2);
+  hg.fillStyle(0xeeccff,1); hg.fillRect(3,3,3,3);
+  hg.generateTexture('bullet_homing',16,16); hg.destroy();
+
+  // ── 로켓 (20×14px) ──
+  const rg=scene.add.graphics();
+  rg.fillStyle(0xaa2200,1); rg.fillRect(0,4,14,6);
+  rg.fillStyle(0xdd3300,1); rg.fillRect(2,4,10,6);
+  rg.fillStyle(0xff5500,1); rg.fillRect(3,5,7,4);
+  rg.fillStyle(0xffaa00,1); rg.fillRect(3,5,4,3);
+  rg.fillStyle(0xff6600,1); rg.fillRect(12,2,6,10);
+  rg.fillStyle(0xff9900,1); rg.fillRect(14,3,4,8);
+  rg.fillStyle(0xffee00,1); rg.fillRect(16,4,4,6);
+  rg.fillStyle(0xffffff,1); rg.fillRect(3,5,2,2);
+  rg.generateTexture('bullet_rocket',20,14); rg.destroy();
+
+  // ── 폭탄 아이템 (32×32px) ──
+  const bm=scene.add.graphics();
+  bm.fillStyle(0xdd5500,1); bm.fillRect(13,0,6,4); bm.fillRect(0,13,4,6); bm.fillRect(28,13,4,6); bm.fillRect(13,28,6,4);
+  bm.fillStyle(0xff6600,1); bm.fillRect(4,4,24,24);
+  bm.fillStyle(0xff8800,1); bm.fillRect(6,6,20,20);
+  bm.fillStyle(0xffaa00,1); bm.fillRect(8,8,16,16);
+  bm.fillStyle(0xffcc00,1); bm.fillRect(10,10,12,12);
+  bm.fillStyle(0xffee44,1); bm.fillRect(12,12,8,8);
+  bm.fillStyle(0xffffff,1); bm.fillRect(12,12,5,4);
+  bm.fillStyle(0xcc4400,1); bm.fillRect(4,4,6,6); bm.fillRect(22,4,6,6); bm.fillRect(4,22,6,6); bm.fillRect(22,22,6,6);
+  bm.generateTexture('bomb',32,32); bm.destroy();
+}
+// ── 고해상도 공원 배경 (타일 32px, 80×80타일) ──────────────
+function makePark(scene){
+  const T=32, MAP=80;
+  const g=scene.add.graphics().setDepth(0);
+
+  // ── 잔디 — 연한 연두색 단색 바탕, 중간중간 풀 표현 ──
+  const BASE=0x3a8c22; // 연한 연두색 (눈 편한 바탕)
+  // 전체 바탕을 연한 연두 단색으로 채움
+  g.fillStyle(BASE,1);
+  g.fillRect(0,0,MAP*T,MAP*T);
+
+  // 중간중간 풀 표현 (진한 초록 + 밝은 초록 조합)
+  for(let ty=0;ty<MAP;ty++) for(let tx=0;tx<MAP;tx++){
+    const bx=tx*T, by=ty*T;
+    // 풀 묶음 — 타일마다 랜덤 배치
+    if((tx*11+ty*7)%5===0){
+      // 밝은 초록 풀 (짧은 풀)
+      g.fillStyle(0x88cc44,1);
+      g.fillRect(bx+4, by+20, 2, 6); g.fillRect(bx+3, by+22, 1, 4);
+      g.fillRect(bx+6, by+18, 2, 8); g.fillRect(bx+5, by+20, 1, 6);
+      // 진한 초록 풀 (긴 풀)
+      g.fillStyle(0x3a8c22,1);
+      g.fillRect(bx+5, by+17, 2, 9); g.fillRect(bx+4, by+19, 1, 7);
+      g.fillRect(bx+7, by+19, 1, 7);
+    }
+    if((tx*7+ty*13)%6===0){
+      g.fillStyle(0x99dd55,1);
+      g.fillRect(bx+18, by+16, 2, 8); g.fillRect(bx+17, by+18, 1, 6);
+      g.fillRect(bx+20, by+14, 2, 10); g.fillRect(bx+19, by+16, 1, 8);
+      g.fillStyle(0x2d7a18,1);
+      g.fillRect(bx+19, by+13, 2, 11); g.fillRect(bx+18, by+15, 1, 9);
+      g.fillRect(bx+21, by+17, 1, 7);
+    }
+    if((tx*13+ty*5)%4===0){
+      // 작은 풀 묶음
+      g.fillStyle(0x77bb33,1);
+      g.fillRect(bx+10, by+22, 2, 5); g.fillRect(bx+9, by+23, 1, 4);
+      g.fillRect(bx+12, by+21, 1, 6);
+      g.fillStyle(0x336611,1);
+      g.fillRect(bx+11, by+20, 2, 7); g.fillRect(bx+10, by+22, 1, 5);
+    }
+    if((tx*5+ty*11)%7===0){
+      // 흩어진 풀잎
+      g.fillStyle(0xaadd66,1);
+      g.fillRect(bx+24, by+8,  2, 7); g.fillRect(bx+23, by+10, 1, 5);
+      g.fillStyle(0x448822,1);
+      g.fillRect(bx+25, by+7,  2, 8); g.fillRect(bx+24, by+9,  1, 6);
+      g.fillRect(bx+26, by+11, 1, 4);
+    }
+    if((tx*17+ty*3)%8===0){
+      // 키 큰 풀
+      g.fillStyle(0x55aa22,1);
+      g.fillRect(bx+28, by+14, 2, 12); g.fillRect(bx+27, by+16, 1, 10);
+      g.fillRect(bx+29, by+12, 1, 14);
+      g.fillStyle(0x88cc44,1);
+      g.fillRect(bx+28, by+14, 1, 6); // 앞면 밝음
+    }
+  }
+
+  // ── 자갈길 (가로+세로 십자, 8타일 넓이, 고해상도 돌) ──
+  const mx=38, my=38, pw=8;
+  for(let tx=0;tx<MAP;tx++) for(let d=0;d<pw;d++){
+    const ty=my+d;
+    g.fillStyle(0xc0a060,1); g.fillRect(tx*T,ty*T,T,T);
+    g.fillStyle(0xb09050,1); g.fillRect(tx*T,ty*T,T,1); g.fillRect(tx*T,ty*T+T-1,T,1);
+    // 자갈돌 (크기/모양 다양하게)
+    if((tx*7+d*11)%4===0){ g.fillStyle(0xaa8848,1); g.fillRect(tx*T+4,ty*T+6,8,6); g.fillStyle(0xc0a060,1); g.fillRect(tx*T+4,ty*T+6,5,3);}
+    if((tx*3+d*7)%3===0){ g.fillStyle(0xd0b870,1); g.fillRect(tx*T+16,ty*T+18,6,5); g.fillStyle(0xdcc880,1); g.fillRect(tx*T+16,ty*T+18,4,2);}
+    if((tx*5+d*13)%5===0){ g.fillStyle(0x988040,1); g.fillRect(tx*T+22,ty*T+10,5,4); g.fillStyle(0xb09858,1); g.fillRect(tx*T+22,ty*T+10,3,2);}
+    if((tx*11+d*5)%4===0){ g.fillStyle(0xc8b068,1); g.fillRect(tx*T+10,ty*T+22,7,5); g.fillStyle(0xd8c078,1); g.fillRect(tx*T+10,ty*T+22,4,3);}
+    if((tx*13+d*3)%6===0){ g.fillStyle(0xa89050,1); g.fillRect(tx*T+26,ty*T+5,5,4);}
+    // 자갈사이 어두운 줄
+    g.fillStyle(0x887040,0.4); g.fillRect(tx*T,ty*T+T/3,T,1); g.fillRect(tx*T,ty*T+T*2/3,T,1);
+  }
+  for(let ty=0;ty<MAP;ty++) for(let d=0;d<pw;d++){
+    const tx=mx+d;
+    g.fillStyle(0xc0a060,1); g.fillRect(tx*T,ty*T,T,T);
+    g.fillStyle(0xb09050,1); g.fillRect(tx*T,ty*T,1,T); g.fillRect(tx*T+T-1,ty*T,1,T);
+    if((ty*7+d*11)%4===0){ g.fillStyle(0xaa8848,1); g.fillRect(tx*T+6,ty*T+4,6,8); g.fillStyle(0xc0a060,1); g.fillRect(tx*T+6,ty*T+4,3,5);}
+    if((ty*3+d*7)%3===0){ g.fillStyle(0xd0b870,1); g.fillRect(tx*T+18,ty*T+16,5,6);}
+    if((ty*5+d*13)%5===0){ g.fillStyle(0x988040,1); g.fillRect(tx*T+10,ty*T+22,4,5); g.fillStyle(0xb09858,1); g.fillRect(tx*T+10,ty*T+22,2,3);}
+    if((ty*13+d*3)%6===0){ g.fillStyle(0xc8b068,1); g.fillRect(tx*T+24,ty*T+10,5,4);}
+    g.fillStyle(0x887040,0.4); g.fillRect(tx*T+T/3,ty*T,1,T); g.fillRect(tx*T+T*2/3,ty*T,1,T);
+  }
+
+  // ── 연못 (고해상도, 물결+반짝임 세밀) ──
+  function pond(cx,cy,rw,rh){
+    g.fillStyle(0x114466,1); g.fillEllipse(cx,cy,rw+20,rh+20); // 가장 짙은 테두리
+    g.fillStyle(0x1a5a8e,1); g.fillEllipse(cx,cy,rw+12,rh+12);
+    g.fillStyle(0x2a6ea0,1); g.fillEllipse(cx,cy,rw+6,rh+6);
+    g.fillStyle(0x3a80b8,1); g.fillEllipse(cx,cy,rw,rh);
+    g.fillStyle(0x4a90c8,1); g.fillEllipse(cx,cy,rw-10,rh-10);
+    g.fillStyle(0x5aa0d8,1); g.fillEllipse(cx,cy,rw-20,rh-20);
+    // 물 반짝임 (여러 단계)
+    g.fillStyle(0x6ab0e0,1); g.fillEllipse(cx-rw/5,cy-rh/5,rw*0.35,rh*0.22);
+    g.fillStyle(0x88c4ee,1); g.fillRect(cx-rw/4+2,cy-rh/4+2,14,4);
+    g.fillStyle(0xaad8f8,0.8); g.fillRect(cx+rw/6,cy+rh/7,10,3);
+    g.fillStyle(0xccecff,0.6); g.fillRect(cx-rw/7,cy+rh/5,8,3);
+    g.fillStyle(0xffffff,0.5); g.fillRect(cx-rw/6,cy-rh/6,6,3); // 강한 반짝임
+    g.fillStyle(0xffffff,0.3); g.fillRect(cx+rw/10,cy-rh/3,4,2); // 약한 반짝임
+    g.fillStyle(0xffffff,0.2); g.fillRect(cx-rw/3,cy,12,2);
+    // 물결 (파문 도트)
+    g.fillStyle(0x88b8d8,0.4); g.fillEllipse(cx-rw/4,cy+rh/4,rw*0.2,rh*0.12);
+    g.fillStyle(0x6aa8cc,0.3); g.fillEllipse(cx+rw/4,cy-rh/4,rw*0.15,rh*0.1);
+    // 연못 가장자리 돌 (더 세밀)
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2, r=rw/2+12;
+      const sz=4+Math.abs(Math.sin(i*1.3))*6;
+      g.fillStyle(0x9a8a68,1); g.fillRect(cx+Math.cos(a)*r-sz/2,cy+Math.sin(a)*r*0.65-sz/3,sz,sz*0.7);
+      g.fillStyle(0xb09a78,1); g.fillRect(cx+Math.cos(a)*r-sz/2,cy+Math.sin(a)*r*0.65-sz/3,sz*0.6,sz*0.35);
+    }
+    // 수초
+    for(let i=0;i<5;i++){
+      const a=i/5*Math.PI*2+0.5, r=rw/2-8;
+      g.fillStyle(0x228b22,0.8); g.fillRect(cx+Math.cos(a)*r-2,cy+Math.sin(a)*r*0.65-8,4,10);
+      g.fillStyle(0x44aa44,0.6); g.fillEllipse(cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.65-10,10,8);
+    }
+  }
+  pond(360,340,180,110); pond(2000,700,150,95); pond(820,1900,200,125);
+
+  // ── 나무 (5층 구조, 그림자+기둥+잎 고해상도) ──
+  function tree(wx,wy,sz=1){
+    const sc=sz;
+    // 그림자
+    g.fillStyle(0x000000,0.18); g.fillEllipse(wx+22*sc,wy+48*sc,60*sc,20*sc);
+    // 기둥
+    g.fillStyle(0x7a4e2a,1); g.fillRect(wx+17*sc,wy+32*sc,12*sc,20*sc);
+    g.fillStyle(0x9a6e3a,1); g.fillRect(wx+18*sc,wy+33*sc,7*sc,18*sc);
+    g.fillStyle(0xb08040,1); g.fillRect(wx+19*sc,wy+35*sc,4*sc,14*sc); // 기둥 중심 밝음
+    g.fillStyle(0x6a4422,1); g.fillRect(wx+14*sc,wy+34*sc,5*sc,14*sc); // 기둥 그림자
+    // 기둥 나무결
+    g.fillStyle(0x8a5830,0.5); g.fillRect(wx+20*sc,wy+34*sc,2*sc,15*sc);
+    g.fillStyle(0x7a4a28,0.3); g.fillRect(wx+17*sc,wy+36*sc,2*sc,12*sc);
+    // 뿌리
+    g.fillStyle(0x6a4020,1); g.fillRect(wx+13*sc,wy+48*sc,6*sc,4*sc); g.fillRect(wx+27*sc,wy+48*sc,6*sc,4*sc);
+    g.fillStyle(0x5a3818,1); g.fillRect(wx+11*sc,wy+50*sc,4*sc,2*sc); g.fillRect(wx+29*sc,wy+50*sc,4*sc,2*sc);
+    // 잎 (5층, 점점 좁아짐)
+    g.fillStyle(0x1a5010,1); g.fillEllipse(wx+22*sc,wy+28*sc,52*sc,24*sc); // 층1
+    g.fillStyle(0x1e5a12,1); g.fillEllipse(wx+22*sc,wy+22*sc,46*sc,24*sc); // 층2
+    g.fillStyle(0x2a7018,1); g.fillEllipse(wx+22*sc,wy+16*sc,40*sc,24*sc); // 층3
+    g.fillStyle(0x3a8a22,1); g.fillEllipse(wx+22*sc,wy+10*sc,34*sc,24*sc); // 층4
+    g.fillStyle(0x4aa030,1); g.fillEllipse(wx+22*sc,wy+5*sc,26*sc,20*sc);  // 층5
+    g.fillStyle(0x5ab83a,1); g.fillEllipse(wx+22*sc,wy+1*sc,18*sc,16*sc);  // 꼭대기
+    // 잎 하이라이트
+    g.fillStyle(0x6acc44,0.8); g.fillEllipse(wx+17*sc,wy+4*sc,16*sc,12*sc);
+    g.fillStyle(0x88dd55,0.5); g.fillEllipse(wx+15*sc,wy+6*sc,8*sc,7*sc);
+    // 잎 어두운 부분 (하단)
+    g.fillStyle(0x143810,0.5); g.fillEllipse(wx+22*sc,wy+30*sc,52*sc,10*sc);
+    g.fillStyle(0x183e12,0.4); g.fillEllipse(wx+22*sc,wy+23*sc,46*sc,10*sc);
+    // 잎 도트 디테일
+    g.fillStyle(0x1a4a0e,1);
+    g.fillRect(wx+6*sc,wy+22*sc,5*sc,5*sc); g.fillRect(wx+32*sc,wy+16*sc,5*sc,5*sc);
+    g.fillRect(wx+12*sc,wy+10*sc,4*sc,4*sc); g.fillRect(wx+28*sc,wy+24*sc,4*sc,4*sc);
+    // 열매 (랜덤하게 빨간점)
+    if(Math.abs(wx+wy)%5===0){ g.fillStyle(0xcc2222,1); g.fillRect(wx+14*sc,wy+12*sc,3*sc,3*sc);}
+    if(Math.abs(wx+wy)%7===0){ g.fillStyle(0xdd3333,1); g.fillRect(wx+26*sc,wy+18*sc,3*sc,3*sc);}
+  }
+  const trees=[[1,1],[4,1],[8,1],[12,1],[18,1],[24,1],[1,5],[28,5],[1,10],[30,10],[48,2],[52,2],[56,2],[62,2],[68,1],[72,1],[76,1],[18,42],[22,42],[56,42],[60,42],[2,62],[6,62],[72,62],[76,62]];
+  trees.forEach(([tx,ty])=>{
+    const ox=((tx*17+ty*7)%11)-5, oy=((tx*11+ty*13)%11)-5;
+    const sz=0.9+((tx*ty)%3)*0.1;
+    tree((tx+ox)*T,(ty+oy)*T,sz);
+  });
+
+  // ── 꽃밭 (고해상도, 5종류) ──
+  function flower(wx,wy,petCol,centerCol){
+    // 줄기+잎
+    g.fillStyle(0x228b22,1); g.fillRect(wx+6,wy+9,4,12);
+    g.fillStyle(0x2a9a2a,1); g.fillRect(wx+7,wy+10,2,10);
+    g.fillStyle(0x44aa44,1); g.fillRect(wx+3,wy+13,5,5); g.fillRect(wx+4,wy+14,3,3);
+    g.fillStyle(0x33aa33,1); g.fillRect(wx+10,wy+15,5,5); g.fillRect(wx+11,wy+16,3,3);
+    // 꽃잎 (6장)
+    g.fillStyle(petCol,1);
+    g.fillRect(wx+4,wy,8,4);   // 위
+    g.fillRect(wx+4,wy+12,8,4); // 아래
+    g.fillRect(wx,wy+4,4,8);   // 왼
+    g.fillRect(wx+12,wy+4,4,8); // 오른
+    g.fillRect(wx+2,wy+2,4,4); // 좌상
+    g.fillRect(wx+10,wy+2,4,4); // 우상
+    g.fillRect(wx+2,wy+10,4,4); // 좌하
+    g.fillRect(wx+10,wy+10,4,4); // 우하
+    // 꽃잎 하이라이트
+    g.fillStyle(petCol,0.5);
+    g.fillRect(wx+4,wy+1,4,2); g.fillRect(wx,wy+4,2,4);
+    // 꽃 중심 (3단계)
+    g.fillStyle(0xffee44,1); g.fillRect(wx+4,wy+4,8,8);
+    g.fillStyle(centerCol,1); g.fillRect(wx+5,wy+5,6,6);
+    g.fillStyle(0xffffff,1); g.fillRect(wx+5,wy+5,3,3); // 꽃 중심 하이라이트
+    // 꽃밥 (도트)
+    g.fillStyle(0xffcc00,1); g.fillRect(wx+6,wy+4,2,1); g.fillRect(wx+8,wy+4,2,1); g.fillRect(wx+4,wy+6,1,2); g.fillRect(wx+11,wy+6,1,2); g.fillRect(wx+6,wy+11,2,1); g.fillRect(wx+8,wy+11,2,1);
+  }
+  const flowerData=[
+    [460,220,0xff6699,0xffaa33],[480,220,0xffcc00,0xff8800],[500,220,0xff9933,0xffcc00],
+    [460,244,0xff66cc,0xee44aa],[480,244,0x99ffcc,0x44ddaa],
+    [1080,460,0xff6699,0xffaa33],[1100,460,0xffcc00,0xff8800],
+    [220,1060,0xff9933,0xffcc00],[244,1060,0xff66cc,0xee44aa],
+    [1380,340,0x99ffcc,0x44ddaa],[1860,920,0xff6699,0xffaa33],
+    [580,1400,0xffcc00,0xff8800],[600,1400,0xff9933,0xffcc00],
+  ];
+  flowerData.forEach(([fx,fy,pc,cc])=>flower(fx,fy,pc,cc));
+
+  // ── 벤치 (고해상도, 그림자 포함) ──
+  function bench(wx,wy){
+    // 그림자
+    g.fillStyle(0x000000,0.15); g.fillRect(wx+2,wy+22,30,6);
+    // 다리
+    g.fillStyle(0x6a4e28,1); g.fillRect(wx,wy+12,7,12); g.fillRect(wx+25,wy+12,7,12);
+    g.fillStyle(0x7a5e30,1); g.fillRect(wx+1,wy+13,5,10); g.fillRect(wx+26,wy+13,5,10);
+    g.fillStyle(0x8a6a38,1); g.fillRect(wx+2,wy+14,3,8); g.fillRect(wx+27,wy+14,3,8);
+    // 등받이 가로대 (2개)
+    g.fillStyle(0x8a6a30,1); g.fillRect(wx,wy+8,32,4);
+    g.fillStyle(0xaa8844,1); g.fillRect(wx+1,wy+9,30,2);
+    g.fillStyle(0xcc9a50,1); g.fillRect(wx+1,wy+9,16,1); // 하이라이트
+    g.fillStyle(0x8a6a30,1); g.fillRect(wx,wy+4,32,3);
+    g.fillStyle(0xaa8844,1); g.fillRect(wx+1,wy+4,30,2);
+    // 좌석
+    g.fillStyle(0xaa8844,1); g.fillRect(wx,wy+12,32,7);
+    g.fillStyle(0xcc9a50,1); g.fillRect(wx+1,wy+12,30,3);
+    g.fillStyle(0xddbb66,1); g.fillRect(wx+2,wy+12,28,2); // 좌석 하이라이트
+    // 나무결
+    g.fillStyle(0x9a7838,0.4); g.fillRect(wx+8,wy+12,2,7); g.fillRect(wx+18,wy+12,2,7); g.fillRect(wx+28,wy+12,2,7);
+    g.fillStyle(0x9a7838,0.3); g.fillRect(wx+5,wy+8,2,3); g.fillRect(wx+15,wy+8,2,3); g.fillRect(wx+25,wy+8,2,3);
+  }
+  [[380,1120],[1020,440],[1500,740],[740,1480],[2000,1100],[520,540],[280,680],[1200,1600]].forEach(([bx,by])=>bench(bx,by));
+
+  // ── 가로등 ──
+  function lamp(wx,wy){
+    g.fillStyle(0x444444,1); g.fillRect(wx+4,wy+8,4,30);
+    g.fillStyle(0x666666,1); g.fillRect(wx+5,wy+9,2,28);
+    g.fillStyle(0x555555,1); g.fillRect(wx+2,wy+36,8,4);
+    g.fillStyle(0xbbaa22,1); g.fillRect(wx+2,wy+2,8,8);
+    g.fillStyle(0xffee44,1); g.fillRect(wx+3,wy+3,6,6);
+    g.fillStyle(0xffffff,0.8); g.fillRect(wx+3,wy+3,3,3);
+    g.fillStyle(0xffee44,0.3); g.fillEllipse(wx+6,wy+10,20,16);
+  }
+  [[500,200],[1100,200],[500,1000],[1100,1000],[800,600],[300,600],[1400,600],[800,1400]].forEach(([lx,ly])=>lamp(lx,ly));
+
+  // ── 울타리 (더 세밀) ──
+  g.fillStyle(0xd4c090,1);
+  for(let x=T*2;x<MAP*T-T*2;x+=16){
+    g.fillRect(x,T*2,4,14); g.fillStyle(0xe8d8a8,1); g.fillRect(x+1,T*2+1,2,12);
+    g.fillStyle(0xd4c090,1); g.fillRect(x,T*2,16,4);
+    g.fillStyle(0xe8d8a8,1); g.fillRect(x+1,T*2+1,14,2);
+  }
+  for(let x=T*2;x<MAP*T-T*2;x+=16){
+    g.fillStyle(0xd4c090,1); g.fillRect(x,(MAP-3)*T,4,14); g.fillRect(x,(MAP-3)*T,16,4);
+    g.fillStyle(0xe8d8a8,1); g.fillRect(x+1,(MAP-3)*T+1,2,12); g.fillRect(x+1,(MAP-3)*T+1,14,2);
+  }
+  for(let y=T*2;y<MAP*T-T*2;y+=16){
+    g.fillStyle(0xd4c090,1); g.fillRect(T*2,y,14,4); g.fillRect(T*2,y,4,16);
+    g.fillStyle(0xe8d8a8,1); g.fillRect(T*2+1,y+1,12,2); g.fillRect(T*2+1,y+1,2,14);
+  }
+  for(let y=T*2;y<MAP*T-T*2;y+=16){
+    g.fillStyle(0xd4c090,1); g.fillRect((MAP-3)*T,y,14,4); g.fillRect((MAP-3)*T,y,4,16);
+    g.fillStyle(0xe8d8a8,1); g.fillRect((MAP-3)*T+1,y+1,12,2); g.fillRect((MAP-3)*T+1,y+1,2,14);
+  }
+}
+class GameScene extends Phaser.Scene{
+  constructor(){super('G');}
+  create(){
+    gameScene=this;isPaused=false;
+    this.st={hp:100,maxHp:100,xp:0,xpN:10,lv:1,kills:0,speed:200,damage:20,fireRate:600,bulletCount:1,mag:90,gunType:'normal'};
+    this.elapsed=0;this.paused=false;this.spawnT=0;this.shootT=0;this.bombT=0;this.nextBomb=Phaser.Math.Between(25000,40000);
+    this.walkFrame=0;this.walkT=0;this.bossActive=false;this.bossSpawnedAt=[];
+    this.wingFrame=0;this.wingT=0;
+    makePark(this);makeTextures(this);
+    this.player=this.physics.add.sprite(VW/2,VH/2,'player_r0').setDepth(5);
+    this.enemies=this.physics.add.group({runChildUpdate:false});
+    this.bullets=this.physics.add.group({runChildUpdate:false});
+    this.gems=this.physics.add.group({runChildUpdate:false});
+    this.bombs=this.physics.add.group({runChildUpdate:false});
+    this.cameras.main.startFollow(this.player,true,0.08,0.08);
+    this.cameras.main.setBackgroundColor('#3a8c22');
+    this.physics.world.setBounds(64,64,80*32-128,80*32-128);
+    this.player.setCollideWorldBounds(true);
+    this.physics.add.overlap(this.bullets,this.enemies,(b,e)=>this.hitBullet(b,e));
+    this.physics.add.overlap(this.player,this.enemies,(p,e)=>this.hitPlayer(e));
+    this.physics.add.overlap(this.player,this.gems,(p,gm)=>this.pickGem(gm));
+    this.physics.add.overlap(this.player,this.bombs,(p,b)=>this.pickBomb(b));
+    document.getElementById('pause-icon').innerHTML='<rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/>';
+    document.getElementById('pause-screen').classList.remove('show');
+  }
+  update(_,delta){
+    if(this.paused||!this.player.active)return;
+    this.elapsed+=delta;
+    this.player.setVelocity(joyVx*this.st.speed,joyVy*this.st.speed);
+    const moving=Math.abs(joyVx)>0.05||Math.abs(joyVy)>0.05;
+    if(moving){this.walkT+=delta;if(this.walkT>110){this.walkT=0;this.walkFrame=(this.walkFrame+1)%4;}}else{this.walkFrame=0;this.walkT=0;}
+    // 비둘기 날개짓 타이머 (150ms마다 프레임 전환)
+    this.wingT+=delta; if(this.wingT>150){this.wingT=0;this.wingFrame=(this.wingFrame+1)%4;}
+    const dir=joyVx<-0.05?'l':'r';
+    this.player.setTexture(`player_${dir}${this.walkFrame}`);
+    this.spawnT+=delta;const cfg=spawnCfg(this.elapsed);
+    if(this.spawnT>=cfg.iv){this.spawnT=0;for(let i=0;i<cfg.n;i++)this.spawnEnemy();}
+    this.bombT+=delta;
+    if(this.bombT>=this.nextBomb){this.bombT=0;this.nextBomb=Phaser.Math.Between(25000,40000);const a=Phaser.Math.FloatBetween(0,Math.PI*2),d=Phaser.Math.Between(90,180);const bm=this.bombs.create(this.player.x+Math.cos(a)*d,this.player.y+Math.sin(a)*d,'bomb');bm.setDepth(4);this.tweens.add({targets:bm,scaleX:1.2,scaleY:1.2,duration:500,yoyo:true,repeat:-1});this.time.delayedCall(15000,()=>{if(bm.active)bm.destroy();});}
+    this.enemies.getChildren().forEach(e=>{
+      if(!e.active||!e.body)return;
+      const dx=this.player.x-e.x,dy=this.player.y-e.y,dist=Math.sqrt(dx*dx+dy*dy)||1;
+      const sp=e.isBoss?115+Math.min(55,this.elapsed/2000):92+Math.min(58,this.elapsed/2000);
+      e.body.setVelocity(dx/dist*sp,dy/dist*sp);
+      e.setTexture(e.isBoss?(dx>0?`boss_r${this.wingFrame}`:`boss_l${this.wingFrame}`):(dx>0?`enemy_r${this.wingFrame}`:`enemy_l${this.wingFrame}`));
+      if(e.isBoss){if(e.nameTag)e.nameTag.setPosition(e.x,e.y-75);const pct=Math.max(0,e.hp/e.maxHp*100);document.getElementById('boss-hp-fill').style.width=pct+'%';const bf=document.getElementById('boss-hp-fill');bf.style.background=pct>60?'linear-gradient(90deg,#cc0000,#ff4444)':pct>30?'linear-gradient(90deg,#cc6600,#ff8800)':'linear-gradient(90deg,#888800,#ffee00)';}
+      if(e.hpBar){e.hpBar.clear();e.hpBar.fillStyle(0x000000,0.6);e.hpBar.fillRect(e.x-13,e.y-24,26,5);e.hpBar.fillStyle(0x44dd44,1);e.hpBar.fillRect(e.x-13,e.y-24,26*(e.hp/e.maxHp),5);e.hpBar.fillStyle(0x22aa22,1);e.hpBar.fillRect(e.x-13,e.y-24,13*(e.hp/e.maxHp),2);}
+    });
+    this.shootT+=delta;
+    if(this.shootT>=this.st.fireRate){
+      this.shootT=0;const alive=this.enemies.getChildren().filter(e=>e.active);if(!alive.length)return;
+      alive.sort((a,b)=>Phaser.Math.Distance.Between(this.player.x,this.player.y,a.x,a.y)-Phaser.Math.Distance.Between(this.player.x,this.player.y,b.x,b.y));
+      const nearest=alive[0];const baseAng=Phaser.Math.Angle.Between(this.player.x,this.player.y,nearest.x,nearest.y);
+      const offX=Math.cos(baseAng)*12,offY=Math.sin(baseAng)*10;const px=this.player.x+offX,py=this.player.y+offY;
+      const fl=this.add.graphics().setDepth(8);fl.fillStyle(0xffee00,0.95);fl.fillCircle(px,py,7);fl.fillStyle(0xff8800,0.7);fl.fillCircle(px+Math.cos(baseAng)*4,py+Math.sin(baseAng)*4,4);fl.fillStyle(0xffffff,0.5);fl.fillCircle(px,py,3);this.time.delayedCall(70,()=>fl.destroy());
+      const gun=this.st.gunType||'normal';
+      if(gun==='normal'){for(let i=0;i<Math.min(this.st.bulletCount,alive.length);i++){const ang=Phaser.Math.Angle.Between(this.player.x,this.player.y,alive[i].x,alive[i].y);this._fire(px,py,ang,this.st.damage,520,'bullet',0xffee00,1300);}}
+      else if(gun==='shotgun'){for(let i=0;i<8;i++){const spread=(i/7-0.5)*Math.PI*0.7;this._fire(px,py,baseAng+spread,this.st.damage*0.7,490,'bullet',0xff8800,950);}}
+      else if(gun==='homing'){for(let i=0;i<Math.min(this.st.bulletCount,alive.length);i++){const ang=Phaser.Math.Angle.Between(this.player.x,this.player.y,alive[i].x,alive[i].y);const bl=this.bullets.create(px,py,'bullet_homing');bl.setDepth(5);bl.dmg=this.st.damage*1.2;bl.homingTarget=alive[i];bl.spd=400;this.physics.velocityFromAngle(Phaser.Math.RadToDeg(ang),400,bl.body.velocity);this.time.delayedCall(2200,()=>{if(bl.active)bl.destroy();});}}
+      else if(gun==='rocket'){const bl=this.bullets.create(px,py,'bullet_rocket');bl.setDepth(5);bl.dmg=this.st.damage*2.2;bl.isRocket=true;this.physics.velocityFromAngle(Phaser.Math.RadToDeg(baseAng),290,bl.body.velocity);this.time.delayedCall(2600,()=>{if(bl.active){this._explode(bl.x,bl.y);bl.destroy();}});}
+      else if(gun==='laser'){const lg=this.add.graphics().setDepth(7);lg.lineStyle(8,0x00aaff,0.6);lg.lineBetween(px,py,px+Math.cos(baseAng)*700,py+Math.sin(baseAng)*700);lg.lineStyle(4,0x44ccff,0.85);lg.lineBetween(px,py,px+Math.cos(baseAng)*700,py+Math.sin(baseAng)*700);lg.lineStyle(2,0xffffff,0.9);lg.lineBetween(px,py,px+Math.cos(baseAng)*700,py+Math.sin(baseAng)*700);this.time.delayedCall(130,()=>lg.destroy());alive.forEach(e=>{if(!e.active)return;const ex=e.x-px,ey=e.y-py,proj=ex*Math.cos(baseAng)+ey*Math.sin(baseAng),perp=Math.abs(-ex*Math.sin(baseAng)+ey*Math.cos(baseAng));if(proj>0&&proj<700&&perp<28){e.hp-=this.st.damage*1.6;this.tweens.add({targets:e,tint:0x00ccff,duration:90,yoyo:true,onComplete:()=>e.clearTint()});if(e.hp<=0){this.st.kills++;if(e.hpBar)e.hpBar.destroy();if(e.nameTag)e.nameTag.destroy();if(e.isBoss){this.bossActive=false;document.getElementById('boss-hud').style.display='none';}const gm=this.gems.create(e.x,e.y,'gem');gm.setDepth(3);gm.xp=e.isBoss?12:2;e.destroy();}}});}
+    }
+    this.bullets.getChildren().forEach(bl=>{if(!bl.active||!bl.homingTarget)return;const t=bl.homingTarget;if(!t.active){bl.homingTarget=null;return;}const ang=Phaser.Math.Angle.Between(bl.x,bl.y,t.x,t.y);this.physics.velocityFromAngle(Phaser.Math.RadToDeg(ang),bl.spd||400,bl.body.velocity);bl.setRotation(ang);});
+    this.gems.getChildren().forEach(gm=>{if(!gm.active)return;const dd=Phaser.Math.Distance.Between(this.player.x,this.player.y,gm.x,gm.y);if(dd<this.st.mag){const aa=Phaser.Math.Angle.Between(gm.x,gm.y,this.player.x,this.player.y);this.physics.velocityFromAngle(Phaser.Math.RadToDeg(aa),230,gm.body.velocity);}else gm.setVelocity(0,0);});
+    this.updateHUD();
+  }
+  _fire(x,y,ang,dmg,spd,tex,tint,life){const bl=this.bullets.create(x,y,tex);bl.setDepth(5);bl.dmg=dmg;bl.setTint(tint);bl.setRotation(ang);this.physics.velocityFromAngle(Phaser.Math.RadToDeg(ang),spd,bl.body.velocity);this.time.delayedCall(life,()=>{if(bl.active)bl.destroy();});}
+  _explode(ex,ey){const g=this.add.graphics().setDepth(9);g.fillStyle(0xff2200,0.9);g.fillCircle(ex,ey,55);g.fillStyle(0xff6600,0.8);g.fillCircle(ex,ey,40);g.fillStyle(0xff9900,0.7);g.fillCircle(ex,ey,28);g.fillStyle(0xffcc00,0.6);g.fillCircle(ex,ey,16);g.fillStyle(0xffffff,0.5);g.fillCircle(ex,ey,8);this.tweens.add({targets:g,scaleX:1.4,scaleY:1.4,alpha:0,duration:350,onComplete:()=>g.destroy()});this.cameras.main.shake(220,0.012);this.enemies.getChildren().forEach(e=>{if(!e.active)return;const d=Phaser.Math.Distance.Between(ex,ey,e.x,e.y);if(d<90){e.hp-=this.st.damage*2.2*(1-d/90);this.tweens.add({targets:e,tint:0xff4400,duration:110,yoyo:true,onComplete:()=>e.clearTint()});if(e.hp<=0){this.st.kills++;if(e.hpBar)e.hpBar.destroy();if(e.nameTag)e.nameTag.destroy();if(e.isBoss){this.bossActive=false;document.getElementById('boss-hud').style.display='none';}const gm=this.gems.create(e.x,e.y,'gem');gm.setDepth(3);gm.xp=e.isBoss?12:2;e.destroy();}}});}
+  spawnEnemy(){const a=Phaser.Math.FloatBetween(0,Math.PI*2),d=380+Phaser.Math.FloatBetween(0,100);const e=this.physics.add.sprite(this.player.x+Math.cos(a)*d,this.player.y+Math.sin(a)*d,'enemy_r0');e.setDepth(4);e.hp=35+Math.floor(this.elapsed/10000)*12;e.maxHp=e.hp;e.dmg=10;e.body.setCollideWorldBounds(false);e.hpBar=this.add.graphics().setDepth(6);this.enemies.add(e);}
+  spawnBoss(){
+    this.bossActive=true;
+    const warn=document.createElement('div');warn.style.cssText='position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);font-size:6vw;color:#ff2222;font-weight:bold;letter-spacing:0.15em;text-shadow:0 0 20px #ff0000;z-index:50;pointer-events:none;text-align:center;';warn.innerHTML='⚠️ BOSS 등장! ⚠️<br><span style="font-size:3.5vw;color:#ffaa00;">👑 좀비닭 군주가 나타났다!</span>';document.getElementById('wrap').appendChild(warn);this.cameras.main.shake(700,0.022);setTimeout(()=>warn.remove(),2800);
+    const a=Phaser.Math.FloatBetween(0,Math.PI*2);const boss=this.physics.add.sprite(this.player.x+Math.cos(a)*420,this.player.y+Math.sin(a)*420,'boss_r0');boss.setDepth(4);boss.isBoss=true;boss.hp=600+this.st.lv*60;boss.maxHp=boss.hp;boss.dmg=30;boss.body.setCollideWorldBounds(false);boss.hpBar=null;boss.nameTag=this.add.text(boss.x,boss.y-75,'👑 좀비닭 군주',{fontSize:'13px',color:'#ff4444',stroke:'#000',strokeThickness:3,fontFamily:'Courier New'}).setDepth(7).setOrigin(0.5);this.enemies.add(boss);document.getElementById('boss-hud').style.display='block';
+  }
+  hitBullet(b,e){
+    if(!b.active||!e.active)return;if(b.isRocket){this._explode(b.x,b.y);b.destroy();return;}
+    b.destroy();e.hp-=b.dmg;const hr=e.isBoss?16:8;const hit=this.add.graphics().setDepth(7);hit.fillStyle(0xff2200,0.9);hit.fillCircle(e.x,e.y,hr);hit.fillStyle(0xff6600,0.7);hit.fillCircle(e.x+Phaser.Math.Between(-5,5),e.y+Phaser.Math.Between(-5,5),hr*0.6);hit.fillStyle(0xffaa00,0.5);hit.fillCircle(e.x,e.y,hr*0.3);this.time.delayedCall(130,()=>hit.destroy());this.tweens.add({targets:e,alpha:0.3,duration:55,yoyo:true});
+    if(e.hp<=0){this.st.kills++;if(e.isBoss){this.bossActive=false;document.getElementById('boss-hud').style.display='none';if(e.nameTag)e.nameTag.destroy();this.cameras.main.shake(600,0.028);for(let i=0;i<16;i++){const g=this.add.graphics().setDepth(9);const ang=Phaser.Math.FloatBetween(0,Math.PI*2),r=Phaser.Math.Between(10,90);g.fillStyle(i%3===0?0xff4400:i%3===1?0xffcc00:0xff8800,0.9);g.fillCircle(e.x+Math.cos(ang)*r,e.y+Math.sin(ang)*r,Phaser.Math.Between(5,15));this.time.delayedCall(i*55,()=>g.destroy());}for(let i=0;i<10;i++){const gm=this.gems.create(e.x+Phaser.Math.Between(-50,50),e.y+Phaser.Math.Between(-50,50),'gem');gm.setDepth(3);gm.xp=12;}}else{if(e.hpBar)e.hpBar.destroy();const gm=this.gems.create(e.x,e.y,'gem');gm.setDepth(3);gm.xp=2;}e.destroy();}
+  }
+  hitPlayer(e){if(this.paused)return;if(!this.player.getData('if')){this.st.hp-=e.dmg;this.player.setData('if',true);this.cameras.main.shake(140,0.009);this.tweens.add({targets:this.player,tint:0xff3333,duration:110,yoyo:true,onComplete:()=>this.player.clearTint()});this.time.delayedCall(850,()=>this.player.setData('if',false));if(this.st.hp<=0)this.gameOver();}}
+  pickGem(gm){if(!gm.active)return;this.st.xp+=gm.xp||2;gm.destroy();if(this.st.xp>=this.st.xpN)this.levelUp();}
+  pickBomb(bm){if(!bm.active)return;bm.destroy();document.getElementById('bomb-notice').classList.add('show');setTimeout(()=>document.getElementById('bomb-notice').classList.remove('show'),900);this.cameras.main.shake(320,0.016);this.enemies.getChildren().slice().forEach(e=>{if(!e.active)return;this.st.kills++;this.tweens.add({targets:e,scaleX:2.5,scaleY:2.5,alpha:0,duration:320,onComplete:()=>{if(e.hpBar)e.hpBar.destroy();if(e.nameTag)e.nameTag.destroy();if(e.isBoss){this.bossActive=false;document.getElementById('boss-hud').style.display='none';}const gm=this.gems.create(e.x,e.y,'gem');gm.setDepth(3);gm.xp=e.isBoss?12:3;if(e.active)e.destroy();}});});}
+  levelUp(){
+    this.st.xp-=this.st.xpN;this.st.xpN=Math.floor(this.st.xpN*1.4);this.st.lv++;this.paused=true;this.player.setVelocity(0,0);joyVx=0;joyVy=0;document.getElementById('joystick-base').style.display='none';
+    if(this.st.lv%5===0&&!this.bossActive&&!this.bossSpawnedAt.includes(this.st.lv)){this.bossSpawnedAt.push(this.st.lv);this.time.delayedCall(300,()=>this.spawnBoss());}
+    const picks=[...UPGRADES].sort(()=>Math.random()-0.5).slice(0,3);const cont=document.getElementById('upgrade-cards');cont.innerHTML='';
+    picks.forEach(u=>{const c=document.createElement('div');c.className='upgrade-card';c.innerHTML=`<div class="icon">${u.icon}</div><div><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div>`;c.onclick=()=>{u.apply(this.st);document.getElementById('level-up-screen').classList.remove('show');this.paused=false;};cont.appendChild(c);});
+    document.getElementById('level-up-screen').classList.add('show');
+  }
+  gameOver(){this.paused=true;this.player.destroy();joyVx=0;joyVy=0;document.getElementById('joystick-base').style.display='none';document.getElementById('pause-btn').style.display='none';document.getElementById('boss-hud').style.display='none';const s=Math.floor(this.elapsed/1000),m=Math.floor(s/60),sec=s%60;document.getElementById('go-stats').innerHTML=`생존: ${m}:${sec.toString().padStart(2,'0')}<br>처치: ${this.st.kills} · Lv.${this.st.lv}`;document.getElementById('game-over').classList.add('show');}
+  updateHUD(){document.getElementById('hp-fill').style.width=Math.max(0,this.st.hp/this.st.maxHp*100)+'%';document.getElementById('xp-fill').style.width=(this.st.xp/this.st.xpN*100)+'%';const s=Math.floor(this.elapsed/1000),m=Math.floor(s/60),sec=s%60;document.getElementById('timer').textContent=m+':'+sec.toString().padStart(2,'0');document.getElementById('stat-kills').textContent='처치 '+this.st.kills;document.getElementById('stat-level').textContent='Lv.'+this.st.lv;const gi={normal:'🔫',shotgun:'🔫✦',homing:'🎯',rocket:'💥',laser:'⚡'};document.getElementById('stat-gun').textContent=gi[this.st.gunType||'normal'];}
+}
+
+function startGame(){cancelAnimationFrame(rafId);document.getElementById('title-screen').style.display='none';document.getElementById('ui-overlay').style.display='flex';document.getElementById('stats').style.display='block';document.getElementById('joystick-zone').style.display='block';document.getElementById('pause-btn').style.display='flex';setupJoystick();game=new Phaser.Game({type:Phaser.AUTO,width:VW,height:VH,parent:'wrap',backgroundColor:'#3a8c22',physics:{default:'arcade',arcade:{debug:false}},scene:[GameScene]});}
+function restartGame(){isPaused=false;['game-over','level-up-screen','pause-screen'].forEach(id=>document.getElementById(id).classList.remove('show'));document.getElementById('pause-btn').style.display='flex';document.getElementById('boss-hud').style.display='none';document.getElementById('pause-icon').innerHTML='<rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/>';game.destroy(true);setTimeout(()=>{game=new Phaser.Game({type:Phaser.AUTO,width:VW,height:VH,parent:'wrap',backgroundColor:'#3a8c22',physics:{default:'arcade',arcade:{debug:false}},scene:[GameScene]});},120);}
+
+const tcv=document.getElementById('title-canvas');tcv.width=VW;tcv.height=VH;initTC();
+const c0=tcv.getContext('2d');c0.imageSmoothingEnabled=false;drawTitleBg(c0);drawTitleText(c0);animateTitle();
+</script>
+</body>
+</html>
